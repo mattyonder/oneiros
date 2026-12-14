@@ -1,5 +1,6 @@
 package com.oneiros.tag;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -79,4 +80,32 @@ public interface TagRepository extends JpaRepository<Tag, UUID> {
             nativeQuery = true
     )
     int deleteByIdAndUserId(@Param("id") UUID id, @Param("userId") UUID userId);
+
+    @Query(
+            value = """
+                    SELECT * FROM tags
+                    WHERE user_id = :userId AND id IN (:ids)
+                    ORDER BY LOWER(name) ASC, name ASC
+                    """,
+            nativeQuery = true
+    )
+    List<Tag> findAllByUserIdAndIdIn(
+            @Param("userId") UUID userId,
+            @Param("ids") Collection<UUID> ids
+    );
+
+    @Query(
+            value = """
+                    SELECT t.* FROM tags t
+                    INNER JOIN entry_tags et ON et.tag_id = t.id
+                    INNER JOIN entries e ON e.id = et.entry_id
+                    WHERE et.entry_id = :entryId AND e.user_id = :userId AND t.user_id = :userId
+                    ORDER BY LOWER(t.name) ASC, t.name ASC
+                    """,
+            nativeQuery = true
+    )
+    List<Tag> findAllByEntryIdAndUserId(
+            @Param("entryId") UUID entryId,
+            @Param("userId") UUID userId
+    );
 }

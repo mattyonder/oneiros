@@ -1,5 +1,6 @@
 package com.oneiros.symbol;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -111,4 +112,32 @@ public interface SymbolRepository extends JpaRepository<Symbol, UUID> {
             nativeQuery = true
     )
     int deleteByIdAndUserId(@Param("id") UUID id, @Param("userId") UUID userId);
+
+    @Query(
+            value = """
+                    SELECT * FROM symbols
+                    WHERE user_id = :userId AND id IN (:ids)
+                    ORDER BY LOWER(name) ASC, name ASC
+                    """,
+            nativeQuery = true
+    )
+    List<Symbol> findAllByUserIdAndIdIn(
+            @Param("userId") UUID userId,
+            @Param("ids") Collection<UUID> ids
+    );
+
+    @Query(
+            value = """
+                    SELECT s.* FROM symbols s
+                    INNER JOIN entry_symbols es ON es.symbol_id = s.id
+                    INNER JOIN entries e ON e.id = es.entry_id
+                    WHERE es.entry_id = :entryId AND e.user_id = :userId AND s.user_id = :userId
+                    ORDER BY LOWER(s.name) ASC, s.name ASC
+                    """,
+            nativeQuery = true
+    )
+    List<Symbol> findAllByEntryIdAndUserId(
+            @Param("entryId") UUID entryId,
+            @Param("userId") UUID userId
+    );
 }
