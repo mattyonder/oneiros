@@ -1,0 +1,51 @@
+# Instrucoes locais de agentes de IA
+AGENTS.md
+agents.md
+
+# Variaveis de ambiente e segredos locais
+.env
+.env.*
+!.env.example
+
+# Backend (Java / Maven / Gradle)
+backend/target/
+backend/build/
+backend/.gradle/
+*.jar
+*.war
+*.ear
+*.class
+hs_err_pid*
+replay_pid*
+
+# Frontend (Node / Angular / Vite / Vitest)
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/coverage/
+frontend/.vite/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# IDEs e Editores
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+!.vscode/extensions.json
+.settings/
+.project
+.classpath
+*.swp
+*.swo
+
+# Sistema Operacional e Logs
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+logs/
