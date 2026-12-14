@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:19-alpine
+    container_name: oneiros-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-oneiros}
+      POSTGRES_USER: ${POSTGRES_USER:-oneiros}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-oneiros}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - oneiros_postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-oneiros} -d ${POSTGRES_DB:-oneiros}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  oneiros_postgres_data:
