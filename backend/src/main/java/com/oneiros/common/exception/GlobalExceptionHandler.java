@@ -56,6 +56,25 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.UNAUTHORIZED, message, request, Map.of());
     }
 
+    @ExceptionHandler(UserNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleUserNotFound(
+            UserNotFoundException ex,
+            HttpServletRequest request
+    ) {
+        String message = resolveMessage(ex.getMessage(), request);
+        return buildResponse(HttpStatus.NOT_FOUND, message, request, Map.of());
+    }
+
+    @ExceptionHandler(FieldValidationException.class)
+    public ResponseEntity<ApiErrorResponse> handleFieldValidation(
+            FieldValidationException ex,
+            HttpServletRequest request
+    ) {
+        String fieldMessage = resolveMessage(ex.getMessage(), request);
+        String message = resolveMessage("error.validation", request);
+        return buildResponse(HttpStatus.BAD_REQUEST, message, request, Map.of(ex.getField(), fieldMessage));
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiErrorResponse> handleUnreadableMessage(
             HttpMessageNotReadableException ex,
