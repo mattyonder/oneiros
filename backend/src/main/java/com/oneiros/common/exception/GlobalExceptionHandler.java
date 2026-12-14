@@ -14,6 +14,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.LocaleResolver;
 
 @RestControllerAdvice
@@ -63,6 +64,33 @@ public class GlobalExceptionHandler {
     ) {
         String message = resolveMessage(ex.getMessage(), request);
         return buildResponse(HttpStatus.NOT_FOUND, message, request, Map.of());
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleResourceNotFound(
+            ResourceNotFoundException ex,
+            HttpServletRequest request
+    ) {
+        String message = resolveMessage(ex.getMessage(), request);
+        return buildResponse(HttpStatus.NOT_FOUND, message, request, Map.of());
+    }
+
+    @ExceptionHandler(ResourceConflictException.class)
+    public ResponseEntity<ApiErrorResponse> handleResourceConflict(
+            ResourceConflictException ex,
+            HttpServletRequest request
+    ) {
+        String message = resolveMessage(ex.getMessage(), request);
+        return buildResponse(HttpStatus.CONFLICT, message, request, Map.of());
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiErrorResponse> handleMethodArgumentTypeMismatch(
+            MethodArgumentTypeMismatchException ex,
+            HttpServletRequest request
+    ) {
+        String message = resolveMessage("error.invalidParameter", request);
+        return buildResponse(HttpStatus.BAD_REQUEST, message, request, Map.of());
     }
 
     @ExceptionHandler(FieldValidationException.class)
