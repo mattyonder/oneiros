@@ -1,12 +1,18 @@
 package com.oneiros.symbolcategory;
 
+import com.oneiros.common.dto.PageResponse;
+import com.oneiros.common.dto.PaginationUtils;
 import com.oneiros.common.exception.SymbolCategoryAlreadyExistsException;
 import com.oneiros.common.exception.SymbolCategoryInUseException;
 import com.oneiros.common.exception.SymbolCategoryNotFoundException;
 import com.oneiros.symbol.SymbolRepository;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,15 +20,35 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class SymbolCategoryService {
 
+    private static final Map<String, List<String>> ALLOWED_SORT_COLUMNS = Map.of(
+            "name", List.of("name"),
+            "createdAt", List.of("created_at")
+    );
+    private static final List<String> DEFAULT_SORT_COLUMNS = List.of("name");
+
     private final SymbolCategoryRepository symbolCategoryRepository;
     private final SymbolRepository symbolRepository;
 
     @Transactional(readOnly = true)
-    public List<SymbolCategoryResponse> list(UUID userId) {
-        return symbolCategoryRepository.findAllByUserId(userId)
-                .stream()
+    public PageResponse<SymbolCategoryResponse> list(
+            UUID userId,
+            SymbolCategoryFilter filter,
+            Pageable pageable
+    ) {
+        SymbolCategoryFilter normalizedFilter = (filter != null ? filter : SymbolCategoryFilter.empty()).normalized();
+        Pageable effectivePageable = PaginationUtils.resolve(
+                pageable,
+                Sort.Direction.ASC,
+                ALLOWED_SORT_COLUMNS,
+                DEFAULT_SORT_COLUMNS
+        );
+
+        Page<SymbolCategory> page = symbolCategoryRepository.searchByUserId(userId, normalizedFilter, effectivePageable);
+        List<SymbolCategoryResponse> content = page.getContent().stream()
                 .map(SymbolCategoryResponse::from)
                 .toList();
+
+        return PageResponse.of(content, page);
     }
 
     @Transactional(readOnly = true)

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.oneiros.common.dto.PageResponse;
 import com.oneiros.common.exception.TagAlreadyExistsException;
 import com.oneiros.common.exception.TagNotFoundException;
 import java.time.OffsetDateTime;
@@ -20,6 +21,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 @ExtendWith(MockitoExtension.class)
 class TagServiceTest {
@@ -41,14 +46,18 @@ class TagServiceTest {
                 .createdAt(now)
                 .build();
 
-        when(tagRepository.findAllByUserId(userId)).thenReturn(List.of(tag));
+        TagFilter filter = new TagFilter("  Inf  ");
+        Pageable pageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.ASC, "name"));
+        when(tagRepository.searchByUserId(userId, new TagFilter("Inf"), pageable))
+                .thenReturn(new PageImpl<>(List.of(tag), pageable, 1));
 
-        List<TagResponse> result = tagService.list(userId);
+        PageResponse<TagResponse> result = tagService.list(userId, filter, pageable);
 
-        assertThat(result).hasSize(1);
-        assertThat(result.getFirst().id()).isEqualTo(tag.getId());
-        assertThat(result.getFirst().name()).isEqualTo("Infância");
-        verify(tagRepository).findAllByUserId(userId);
+        assertThat(result.content()).hasSize(1);
+        assertThat(result.totalElements()).isEqualTo(1);
+        assertThat(result.content().getFirst().id()).isEqualTo(tag.getId());
+        assertThat(result.content().getFirst().name()).isEqualTo("Infância");
+        verify(tagRepository).searchByUserId(userId, new TagFilter("Inf"), pageable);
     }
 
     @Test

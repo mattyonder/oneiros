@@ -169,6 +169,148 @@ class EntryIntegrationTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void deveExecutarBuscaTextualBilingueComFiltrosCombinadosPaginacaoEOrdenacao() throws Exception {
+        String tokenA = registerAndExtractToken("Busca A", "busca.a.t08@oneiros.dev", "SenhaForte1");
+        String tokenB = registerAndExtractToken("Busca B", "busca.b.t08@oneiros.dev", "SenhaForte1");
+
+        String categoryId = createAndExtractId(
+                tokenA,
+                "/api/symbol-categories",
+                """
+                        {
+                          "name": "Natureza"
+                        }
+                        """
+        );
+        String symbolId = createAndExtractId(
+                tokenA,
+                "/api/symbols",
+                """
+                        {
+                          "categoryId": "%s",
+                          "name": "Floresta"
+                        }
+                        """.formatted(categoryId)
+        );
+        String emotionId = createAndExtractId(
+                tokenA,
+                "/api/emotions",
+                """
+                        {
+                          "name": "Assombro",
+                          "colorHex": "#6366F1"
+                        }
+                        """
+        );
+        String tagId = createAndExtractId(
+                tokenA,
+                "/api/tags",
+                """
+                        {
+                          "name": "Noturno"
+                        }
+                        """
+        );
+
+        createAndExtractId(
+                tokenA,
+                "/api/entries",
+                """
+                        {
+                          "title": "Caminhando pela floresta",
+                          "entryType": "DREAM",
+                          "dreamSubtype": "LUCID",
+                          "clarityLevel": 5,
+                          "language": "PT",
+                          "occurredAt": "2026-12-10",
+                          "rawNarrative": "Caminhava entre árvores altas sob neblina densa.",
+                          "freeAssociations": "Sensação de amplitude.",
+                          "symbolIds": ["%s"],
+                          "emotionIds": ["%s"],
+                          "tagIds": ["%s"]
+                        }
+                        """.formatted(symbolId, emotionId, tagId)
+        );
+
+        createAndExtractId(
+                tokenA,
+                "/api/entries",
+                """
+                        {
+                          "title": "Walking near the shore",
+                          "entryType": "REFLECTION",
+                          "language": "EN",
+                          "occurredAt": "2026-12-12",
+                          "rawNarrative": "Reflecting on recurring walking images after waking up.",
+                          "freeAssociations": "Calm morning notes."
+                        }
+                        """
+        );
+
+        createAndExtractId(
+                tokenB,
+                "/api/entries",
+                """
+                        {
+                          "title": "Floresta de outro usuário",
+                          "entryType": "DREAM",
+                          "dreamSubtype": "LUCID",
+                          "clarityLevel": 4,
+                          "language": "PT",
+                          "occurredAt": "2026-12-10",
+                          "rawNarrative": "Caminhando em outra conta."
+                        }
+                        """
+        );
+
+        mockMvc.perform(get("/api/entries")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA)
+                        .param("query", "caminhar")
+                        .param("entryType", "DREAM")
+                        .param("dreamSubtype", "LUCID")
+                        .param("symbolId", symbolId)
+                        .param("categoryId", categoryId)
+                        .param("emotionId", emotionId)
+                        .param("tagId", tagId)
+                        .param("startDate", "2026-12-01")
+                        .param("endDate", "2026-12-15"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].title").value("Caminhando pela floresta"));
+
+        mockMvc.perform(get("/api/entries")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA)
+                        .param("query", "walked"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].title").value("Walking near the shore"));
+
+        mockMvc.perform(get("/api/entries")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA)
+                        .param("page", "0")
+                        .param("size", "1")
+                        .param("sort", "occurredAt,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.content[0].title").value("Walking near the shore"));
+
+        mockMvc.perform(get("/api/entries")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA)
+                        .param("page", "0")
+                        .param("size", "1")
+                        .param("sort", "occurredAt,asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].title").value("Caminhando pela floresta"));
+
+        mockMvc.perform(get("/api/entries")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenB)
+                        .param("query", "walked"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+    }
+
     private String createAndExtractId(String token, String path, String body) throws Exception {
         MvcResult result = mockMvc.perform(post(path)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)

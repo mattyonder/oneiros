@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.oneiros.common.config.LocaleConfig;
+import com.oneiros.common.dto.PageResponse;
 import com.oneiros.common.exception.EntryNotFoundException;
 import com.oneiros.common.exception.FieldValidationException;
 import com.oneiros.common.exception.GlobalExceptionHandler;
@@ -32,6 +33,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -127,8 +131,20 @@ class EntryWebMvcTest {
                 now
         );
 
+        PageResponse<EntryResponse> pageResponse = new PageResponse<>(
+                List.of(response),
+                0,
+                20,
+                1,
+                1,
+                true,
+                true
+        );
+
+        Pageable defaultPageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "occurredAt"));
+
         when(entryService.create(eq(user.id()), any(EntryRequest.class))).thenReturn(response);
-        when(entryService.list(user.id())).thenReturn(List.of(response));
+        when(entryService.search(user.id(), EntryFilter.empty(), defaultPageable)).thenReturn(pageResponse);
         when(entryService.getById(user.id(), entryId)).thenReturn(response);
         when(entryService.update(eq(user.id()), eq(entryId), any(EntryRequest.class))).thenReturn(response);
         when(entryService.updateFreeAssociations(
@@ -160,7 +176,11 @@ class EntryWebMvcTest {
         mockMvc.perform(get("/api/entries")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-entry-crud"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].title").value("Sonho da ponte"));
+                .andExpect(jsonPath("$.content[0].title").value("Sonho da ponte"))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(20))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1));
 
         mockMvc.perform(get("/api/entries/" + entryId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-entry-crud"))
@@ -250,6 +270,76 @@ class EntryWebMvcTest {
                         .header(HttpHeaders.ACCEPT_LANGUAGE, "en-US"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Entry not found."));
+    }
+
+    @Test
+    void deveRepassarFiltrosCombinadosEPaginacaoNaListagemDeEntradas() throws Exception {
+        AuthenticatedUser user = mockAuthenticatedUser("token-entry-filter");
+        UUID symbolId = UUID.randomUUID();
+        UUID categoryId = UUID.randomUUID();
+        UUID emotionId = UUID.randomUUID();
+        UUID tagId = UUID.randomUUID();
+
+        EntryFilter expectedFilter = new EntryFilter(
+                "oceano",
+                EntryType.DREAM,
+                DreamSubtype.LUCID,
+                EntryLanguage.PT,
+                symbolId,
+                categoryId,
+                emotionId,
+                tagId,
+                LocalDate.of(2026, 1, 1),
+                LocalDate.of(2026, 12, 31)
+        );
+        Pageable expectedPageable = PageRequest.of(2, 15, Sort.by(Sort.Direction.ASC, "occurredAt"));
+        PageResponse<EntryResponse> emptyPage = new PageResponse<>(List.of(), 2, 15, 0, 0, false, true);
+
+        when(entryService.search(user.id(), expectedFilter, expectedPageable)).thenReturn(emptyPage);
+
+        mockMvc.perform(get("/api/entries")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-entry-filter")
+                        .param("query", "oceano")
+                        .param("entryType", "DREAM")
+                        .param("dreamSubtype", "LUCID")
+                        .param("language", "PT")
+                        .param("symbolId", symbolId.toString())
+                        .param("categoryId", categoryId.toString())
+                        .param("emotionId", emotionId.toString())
+                        .param("tagId", tagId.toString())
+                        .param("startDate", "2026-01-01")
+                        .param("endDate", "2026-12-31")
+                        .param("page", "2")
+                        .param("size", "15")
+                        .param("sort", "occurredAt,asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(0))
+                .andExpect(jsonPath("$.page").value(2))
+                .andExpect(jsonPath("$.size").value(15));
+    }
+
+    @Test
+    void deveRetornarBadRequestQuandoIntervaloDeDatasOuPaginacaoForemInvalidos() throws Exception {
+        AuthenticatedUser user = mockAuthenticatedUser("token-entry-invalid-filter");
+
+        when(entryService.search(eq(user.id()), any(EntryFilter.class), any(Pageable.class)))
+                .thenThrow(new FieldValidationException("startDate", "entry.error.invalidDateRange"));
+
+        mockMvc.perform(get("/api/entries")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-entry-invalid-filter")
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "pt-BR")
+                        .param("startDate", "2026-12-31")
+                        .param("endDate", "2026-01-01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.startDate")
+                        .value("A data inicial não pode ser posterior à data final."));
+
+        mockMvc.perform(get("/api/entries")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-entry-invalid-filter")
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "en-US")
+                        .param("startDate", "data-invalida"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.startDate").isNotEmpty());
     }
 
     private AuthenticatedUser mockAuthenticatedUser(String token) {

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.oneiros.common.dto.PageResponse;
 import com.oneiros.common.exception.SymbolAlreadyExistsException;
 import com.oneiros.common.exception.SymbolCategoryNotFoundException;
 import com.oneiros.common.exception.SymbolNotFoundException;
@@ -23,6 +24,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 @ExtendWith(MockitoExtension.class)
 class SymbolServiceTest {
@@ -58,21 +63,24 @@ class SymbolServiceTest {
                 .name("Natureza")
                 .build();
 
-        when(symbolRepository.findAllByUserId(userId)).thenReturn(List.of(symbol));
+        Pageable expectedPageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.ASC, "name"));
+        when(symbolRepository.searchByUserId(userId, SymbolFilter.empty(), expectedPageable))
+                .thenReturn(new PageImpl<>(List.of(symbol), expectedPageable, 1));
         when(symbolCategoryRepository.findAllByUserId(userId)).thenReturn(List.of(category));
 
-        List<SymbolResponse> result = symbolService.list(userId, null);
+        PageResponse<SymbolResponse> result = symbolService.list(userId, null, Pageable.unpaged());
 
-        assertThat(result).hasSize(1);
-        assertThat(result.getFirst().name()).isEqualTo("Mar");
-        assertThat(result.getFirst().categoryId()).isEqualTo(categoryId);
-        assertThat(result.getFirst().categoryName()).isEqualTo("Natureza");
-        assertThat(result.getFirst().personalNotes()).isEqualTo("Anotação livre sobre cenas no litoral");
-        verify(symbolRepository).findAllByUserId(userId);
+        assertThat(result.content()).hasSize(1);
+        assertThat(result.totalElements()).isEqualTo(1);
+        assertThat(result.content().getFirst().name()).isEqualTo("Mar");
+        assertThat(result.content().getFirst().categoryId()).isEqualTo(categoryId);
+        assertThat(result.content().getFirst().categoryName()).isEqualTo("Natureza");
+        assertThat(result.content().getFirst().personalNotes()).isEqualTo("Anotação livre sobre cenas no litoral");
+        verify(symbolRepository).searchByUserId(userId, SymbolFilter.empty(), expectedPageable);
     }
 
     @Test
-    void deveFiltrarSimbolosPorCategoriaDentroDaContaDoUsuario() {
+    void deveFiltrarSimbolosPorCategoriaENomeDentroDaContaDoUsuario() {
         UUID userId = UUID.randomUUID();
         UUID categoryId = UUID.randomUUID();
 
@@ -89,15 +97,20 @@ class SymbolServiceTest {
                 .name("Objetos")
                 .build();
 
-        when(symbolRepository.findAllByUserIdAndCategoryId(userId, categoryId)).thenReturn(List.of(symbol));
+        SymbolFilter filter = new SymbolFilter("  Cha  ", categoryId);
+        SymbolFilter normalizedFilter = new SymbolFilter("Cha", categoryId);
+        Pageable pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.ASC, "name"));
+
+        when(symbolRepository.searchByUserId(userId, normalizedFilter, pageable))
+                .thenReturn(new PageImpl<>(List.of(symbol), pageable, 1));
         when(symbolCategoryRepository.findAllByUserId(userId)).thenReturn(List.of(category));
 
-        List<SymbolResponse> result = symbolService.list(userId, categoryId);
+        PageResponse<SymbolResponse> result = symbolService.list(userId, filter, pageable);
 
-        assertThat(result).hasSize(1);
-        assertThat(result.getFirst().name()).isEqualTo("Chave");
-        assertThat(result.getFirst().categoryName()).isEqualTo("Objetos");
-        verify(symbolRepository).findAllByUserIdAndCategoryId(userId, categoryId);
+        assertThat(result.content()).hasSize(1);
+        assertThat(result.content().getFirst().name()).isEqualTo("Chave");
+        assertThat(result.content().getFirst().categoryName()).isEqualTo("Objetos");
+        verify(symbolRepository).searchByUserId(userId, normalizedFilter, pageable);
     }
 
     @Test

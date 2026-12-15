@@ -1,11 +1,17 @@
 package com.oneiros.emotion;
 
+import com.oneiros.common.dto.PageResponse;
+import com.oneiros.common.dto.PaginationUtils;
 import com.oneiros.common.exception.EmotionAlreadyExistsException;
 import com.oneiros.common.exception.EmotionNotFoundException;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,14 +19,30 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class EmotionService {
 
+    private static final Map<String, List<String>> ALLOWED_SORT_COLUMNS = Map.of(
+            "name", List.of("name"),
+            "createdAt", List.of("created_at")
+    );
+    private static final List<String> DEFAULT_SORT_COLUMNS = List.of("name");
+
     private final EmotionRepository emotionRepository;
 
     @Transactional(readOnly = true)
-    public List<EmotionResponse> list(UUID userId) {
-        return emotionRepository.findAllByUserId(userId)
-                .stream()
+    public PageResponse<EmotionResponse> list(UUID userId, EmotionFilter filter, Pageable pageable) {
+        EmotionFilter normalizedFilter = (filter != null ? filter : EmotionFilter.empty()).normalized();
+        Pageable effectivePageable = PaginationUtils.resolve(
+                pageable,
+                Sort.Direction.ASC,
+                ALLOWED_SORT_COLUMNS,
+                DEFAULT_SORT_COLUMNS
+        );
+
+        Page<Emotion> page = emotionRepository.searchByUserId(userId, normalizedFilter, effectivePageable);
+        List<EmotionResponse> content = page.getContent().stream()
                 .map(EmotionResponse::from)
                 .toList();
+
+        return PageResponse.of(content, page);
     }
 
     @Transactional(readOnly = true)

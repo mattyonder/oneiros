@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.oneiros.common.config.LocaleConfig;
+import com.oneiros.common.dto.PageResponse;
 import com.oneiros.common.exception.GlobalExceptionHandler;
 import com.oneiros.common.exception.SymbolAlreadyExistsException;
 import com.oneiros.common.exception.SymbolCategoryAlreadyExistsException;
@@ -26,6 +27,7 @@ import com.oneiros.security.JwtService;
 import com.oneiros.security.RestAuthenticationEntryPoint;
 import com.oneiros.security.SecurityConfig;
 import com.oneiros.symbolcategory.SymbolCategoryController;
+import com.oneiros.symbolcategory.SymbolCategoryFilter;
 import com.oneiros.symbolcategory.SymbolCategoryRequest;
 import com.oneiros.symbolcategory.SymbolCategoryResponse;
 import com.oneiros.symbolcategory.SymbolCategoryService;
@@ -39,6 +41,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -148,8 +153,20 @@ class SymbolTaxonomyWebMvcTest {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         SymbolCategoryResponse response = new SymbolCategoryResponse(categoryId, "Natureza", "Elementos", now);
 
+        Pageable defaultPageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.ASC, "name"));
+        PageResponse<SymbolCategoryResponse> pageResponse = new PageResponse<>(
+                List.of(response),
+                0,
+                20,
+                1,
+                1,
+                true,
+                true
+        );
+
         when(symbolCategoryService.create(eq(user.id()), any(SymbolCategoryRequest.class))).thenReturn(response);
-        when(symbolCategoryService.list(user.id())).thenReturn(List.of(response));
+        when(symbolCategoryService.list(user.id(), SymbolCategoryFilter.empty(), defaultPageable))
+                .thenReturn(pageResponse);
         when(symbolCategoryService.getById(user.id(), categoryId)).thenReturn(response);
         when(symbolCategoryService.update(eq(user.id()), eq(categoryId), any(SymbolCategoryRequest.class)))
                 .thenReturn(response);
@@ -170,7 +187,8 @@ class SymbolTaxonomyWebMvcTest {
         mockMvc.perform(get("/api/symbol-categories")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-cat"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].name").value("Natureza"));
+                .andExpect(jsonPath("$.content[0].name").value("Natureza"))
+                .andExpect(jsonPath("$.totalElements").value(1));
 
         mockMvc.perform(put("/api/symbol-categories/" + categoryId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-cat")
@@ -205,8 +223,20 @@ class SymbolTaxonomyWebMvcTest {
                 now
         );
 
+        Pageable defaultPageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.ASC, "name"));
+        PageResponse<SymbolResponse> pageResponse = new PageResponse<>(
+                List.of(response),
+                0,
+                20,
+                1,
+                1,
+                true,
+                true
+        );
+
         when(symbolService.create(eq(user.id()), any(SymbolRequest.class))).thenReturn(response);
-        when(symbolService.list(user.id(), categoryId)).thenReturn(List.of(response));
+        when(symbolService.list(user.id(), new SymbolFilter(null, categoryId), defaultPageable))
+                .thenReturn(pageResponse);
         when(symbolService.getById(user.id(), symbolId)).thenReturn(response);
         when(symbolService.update(eq(user.id()), eq(symbolId), any(SymbolRequest.class))).thenReturn(response);
 
@@ -231,7 +261,8 @@ class SymbolTaxonomyWebMvcTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-sym")
                         .param("categoryId", categoryId.toString()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].name").value("Rio"));
+                .andExpect(jsonPath("$.content[0].name").value("Rio"))
+                .andExpect(jsonPath("$.totalElements").value(1));
 
         mockMvc.perform(get("/api/symbols/" + symbolId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-sym"))

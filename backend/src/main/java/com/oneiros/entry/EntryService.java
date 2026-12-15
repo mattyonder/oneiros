@@ -1,5 +1,7 @@
 package com.oneiros.entry;
 
+import com.oneiros.common.dto.PageResponse;
+import com.oneiros.common.dto.PaginationUtils;
 import com.oneiros.common.exception.EmotionNotFoundException;
 import com.oneiros.common.exception.EntryNotFoundException;
 import com.oneiros.common.exception.FieldValidationException;
@@ -13,6 +15,7 @@ import com.oneiros.symbolcategory.SymbolCategory;
 import com.oneiros.symbolcategory.SymbolCategoryRepository;
 import com.oneiros.tag.Tag;
 import com.oneiros.tag.TagRepository;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -25,6 +28,9 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +38,13 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class EntryService {
 
+    private static final Map<String, List<String>> ALLOWED_SORT_COLUMNS = Map.of(
+            "occurredAt", List.of("occurred_at", "created_at"),
+            "occurred_at", List.of("occurred_at", "created_at"),
+            "createdAt", List.of("created_at"),
+            "title", List.of("title")
+    );
+    private static final List<String> DEFAULT_SORT_COLUMNS = List.of("occurred_at", "created_at");
     private static final Comparator<String> NAME_COMPARATOR = String.CASE_INSENSITIVE_ORDER.thenComparing(
             Comparator.naturalOrder()
     );
@@ -43,10 +56,21 @@ public class EntryService {
     private final TagRepository tagRepository;
 
     @Transactional(readOnly = true)
-    public List<EntryResponse> list(UUID userId) {
-        List<Entry> entries = entryRepository.findAllByUserId(userId);
+    public PageResponse<EntryResponse> search(UUID userId, EntryFilter filter, Pageable pageable) {
+        EntryFilter normalizedFilter = (filter != null ? filter : EntryFilter.empty()).normalized();
+        validateDateRange(normalizedFilter.startDate(), normalizedFilter.endDate());
+
+        Pageable effectivePageable = PaginationUtils.resolve(
+                pageable,
+                Sort.Direction.DESC,
+                ALLOWED_SORT_COLUMNS,
+                DEFAULT_SORT_COLUMNS
+        );
+        Page<Entry> entryPage = entryRepository.searchByUserId(userId, normalizedFilter, effectivePageable);
+
+        List<Entry> entries = entryPage.getContent();
         if (entries.isEmpty()) {
-            return List.of();
+            return PageResponse.of(List.of(), entryPage);
         }
 
         List<UUID> entryIds = entries.stream().map(Entry::getId).toList();
@@ -65,7 +89,7 @@ public class EntryService {
         Map<UUID, EntryEmotionResponse> emotionsById = loadEmotionsById(userId, flattenIds(emotionIdsByEntry));
         Map<UUID, EntryTagResponse> tagsById = loadTagsById(userId, flattenIds(tagIdsByEntry));
 
-        return entries.stream()
+        List<EntryResponse> content = entries.stream()
                 .map(entry -> EntryResponse.from(
                         entry,
                         resolveItems(symbolIdsByEntry.get(entry.getId()), symbolsById, EntrySymbolResponse::name),
@@ -73,6 +97,8 @@ public class EntryService {
                         resolveItems(tagIdsByEntry.get(entry.getId()), tagsById, EntryTagResponse::name)
                 ))
                 .toList();
+
+        return PageResponse.of(content, entryPage);
     }
 
     @Transactional(readOnly = true)
@@ -203,6 +229,12 @@ public class EntryService {
         int deletedRows = entryRepository.deleteByIdAndUserId(id, userId);
         if (deletedRows == 0) {
             throw new EntryNotFoundException();
+        }
+    }
+
+    private void validateDateRange(LocalDate startDate, LocalDate endDate) {
+        if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
+            throw new FieldValidationException("startDate", "entry.error.invalidDateRange");
         }
     }
 

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.oneiros.common.dto.PageResponse;
 import com.oneiros.common.exception.SymbolCategoryAlreadyExistsException;
 import com.oneiros.common.exception.SymbolCategoryInUseException;
 import com.oneiros.common.exception.SymbolCategoryNotFoundException;
@@ -22,6 +23,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 @ExtendWith(MockitoExtension.class)
 class SymbolCategoryServiceTest {
@@ -47,15 +52,19 @@ class SymbolCategoryServiceTest {
                 .createdAt(now)
                 .build();
 
-        when(symbolCategoryRepository.findAllByUserId(userId)).thenReturn(List.of(category));
+        SymbolCategoryFilter filter = new SymbolCategoryFilter("  Nat  ");
+        Pageable requestPageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.ASC, "name"));
+        when(symbolCategoryRepository.searchByUserId(userId, new SymbolCategoryFilter("Nat"), requestPageable))
+                .thenReturn(new PageImpl<>(List.of(category), requestPageable, 1));
 
-        List<SymbolCategoryResponse> result = symbolCategoryService.list(userId);
+        PageResponse<SymbolCategoryResponse> result = symbolCategoryService.list(userId, filter, requestPageable);
 
-        assertThat(result).hasSize(1);
-        assertThat(result.getFirst().id()).isEqualTo(category.getId());
-        assertThat(result.getFirst().name()).isEqualTo("Natureza");
-        assertThat(result.getFirst().description()).isEqualTo("Elementos naturais observados nos relatos");
-        verify(symbolCategoryRepository).findAllByUserId(userId);
+        assertThat(result.content()).hasSize(1);
+        assertThat(result.totalElements()).isEqualTo(1);
+        assertThat(result.content().getFirst().id()).isEqualTo(category.getId());
+        assertThat(result.content().getFirst().name()).isEqualTo("Natureza");
+        assertThat(result.content().getFirst().description()).isEqualTo("Elementos naturais observados nos relatos");
+        verify(symbolCategoryRepository).searchByUserId(userId, new SymbolCategoryFilter("Nat"), requestPageable);
     }
 
     @Test

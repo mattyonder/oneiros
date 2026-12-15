@@ -1,5 +1,7 @@
 package com.oneiros.symbol;
 
+import com.oneiros.common.dto.PageResponse;
+import com.oneiros.common.dto.PaginationUtils;
 import com.oneiros.common.exception.SymbolAlreadyExistsException;
 import com.oneiros.common.exception.SymbolCategoryNotFoundException;
 import com.oneiros.common.exception.SymbolNotFoundException;
@@ -10,6 +12,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,26 +22,41 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class SymbolService {
 
+    private static final Map<String, List<String>> ALLOWED_SORT_COLUMNS = Map.of(
+            "name", List.of("name"),
+            "createdAt", List.of("created_at"),
+            "updatedAt", List.of("updated_at")
+    );
+    private static final List<String> DEFAULT_SORT_COLUMNS = List.of("name");
+
     private final SymbolRepository symbolRepository;
     private final SymbolCategoryRepository symbolCategoryRepository;
 
     @Transactional(readOnly = true)
-    public List<SymbolResponse> list(UUID userId, UUID categoryId) {
-        List<Symbol> symbols = categoryId != null
-                ? symbolRepository.findAllByUserIdAndCategoryId(userId, categoryId)
-                : symbolRepository.findAllByUserId(userId);
+    public PageResponse<SymbolResponse> list(UUID userId, SymbolFilter filter, Pageable pageable) {
+        SymbolFilter normalizedFilter = (filter != null ? filter : SymbolFilter.empty()).normalized();
+        Pageable effectivePageable = PaginationUtils.resolve(
+                pageable,
+                Sort.Direction.ASC,
+                ALLOWED_SORT_COLUMNS,
+                DEFAULT_SORT_COLUMNS
+        );
 
+        Page<Symbol> page = symbolRepository.searchByUserId(userId, normalizedFilter, effectivePageable);
+        List<Symbol> symbols = page.getContent();
         if (symbols.isEmpty()) {
-            return List.of();
+            return PageResponse.of(List.of(), page);
         }
 
         Map<UUID, String> categoryNamesById = symbolCategoryRepository.findAllByUserId(userId)
                 .stream()
                 .collect(Collectors.toMap(SymbolCategory::getId, SymbolCategory::getName));
 
-        return symbols.stream()
+        List<SymbolResponse> content = symbols.stream()
                 .map(symbol -> SymbolResponse.from(symbol, categoryNamesById.get(symbol.getCategoryId())))
                 .toList();
+
+        return PageResponse.of(content, page);
     }
 
     @Transactional(readOnly = true)

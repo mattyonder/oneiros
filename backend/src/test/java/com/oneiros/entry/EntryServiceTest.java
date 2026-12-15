@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.oneiros.common.dto.PageResponse;
 import com.oneiros.common.exception.EmotionNotFoundException;
 import com.oneiros.common.exception.EntryNotFoundException;
 import com.oneiros.common.exception.FieldValidationException;
@@ -33,6 +34,11 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 @ExtendWith(MockitoExtension.class)
 class EntryServiceTest {
@@ -336,13 +342,15 @@ class EntryServiceTest {
     }
 
     @Test
-    void deveListarEntradasDoUsuarioComElementosVinculados() {
+    void deveBuscarEntradasPaginadasComFiltrosCombinadosEOrdenacaoCronologica() {
         UUID userId = UUID.randomUUID();
         UUID entryId = UUID.randomUUID();
         UUID categoryId = UUID.randomUUID();
         UUID symbolId = UUID.randomUUID();
         UUID emotionId = UUID.randomUUID();
         UUID tagId = UUID.randomUUID();
+        LocalDate startDate = LocalDate.of(2026, 12, 1);
+        LocalDate endDate = LocalDate.of(2026, 12, 31);
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
 
         Entry entry = Entry.builder()
@@ -365,7 +373,29 @@ class EntryServiceTest {
         Emotion emotion = Emotion.builder().id(emotionId).userId(userId).name("Calma").colorHex("#64748B").build();
         Tag tag = Tag.builder().id(tagId).userId(userId).name("Água").build();
 
-        when(entryRepository.findAllByUserId(userId)).thenReturn(List.of(entry));
+        EntryFilter filter = new EntryFilter(
+                "  ondas silenciosas  ",
+                EntryType.DREAM,
+                DreamSubtype.RECURRENT,
+                EntryLanguage.PT,
+                symbolId,
+                categoryId,
+                emotionId,
+                tagId,
+                startDate,
+                endDate
+        );
+
+        EntryFilter normalizedFilter = filter.normalized();
+        Pageable requestPageable = PageRequest.of(1, 10, Sort.by(Sort.Direction.ASC, "occurredAt"));
+        Pageable expectedPageable = PageRequest.of(
+                1,
+                10,
+                Sort.by(Sort.Direction.ASC, "occurred_at", "created_at")
+        );
+        Page<Entry> entryPage = new PageImpl<>(List.of(entry), expectedPageable, 11);
+
+        when(entryRepository.searchByUserId(userId, normalizedFilter, expectedPageable)).thenReturn(entryPage);
         when(entryRepository.findSymbolLinksByUserIdAndEntryIds(userId, List.of(entryId)))
                 .thenReturn(List.of(link(entryId, symbolId)));
         when(entryRepository.findEmotionLinksByUserIdAndEntryIds(userId, List.of(entryId)))
@@ -377,12 +407,118 @@ class EntryServiceTest {
         when(emotionRepository.findAllByUserIdAndIdIn(userId, Set.of(emotionId))).thenReturn(List.of(emotion));
         when(tagRepository.findAllByUserIdAndIdIn(userId, Set.of(tagId))).thenReturn(List.of(tag));
 
-        List<EntryResponse> result = entryService.list(userId);
+        PageResponse<EntryResponse> result = entryService.search(userId, filter, requestPageable);
 
-        assertThat(result).hasSize(1);
-        assertThat(result.getFirst().symbols()).extracting(EntrySymbolResponse::name).containsExactly("Mar");
-        assertThat(result.getFirst().emotions()).extracting(EntryEmotionResponse::name).containsExactly("Calma");
-        assertThat(result.getFirst().tags()).extracting(EntryTagResponse::name).containsExactly("Água");
+        assertThat(result.content()).hasSize(1);
+        assertThat(result.page()).isEqualTo(1);
+        assertThat(result.size()).isEqualTo(10);
+        assertThat(result.totalElements()).isEqualTo(11);
+        assertThat(result.totalPages()).isEqualTo(2);
+        assertThat(result.first()).isFalse();
+        assertThat(result.last()).isTrue();
+        assertThat(result.content().getFirst().symbols()).extracting(EntrySymbolResponse::name).containsExactly("Mar");
+        assertThat(result.content().getFirst().emotions())
+                .extracting(EntryEmotionResponse::name)
+                .containsExactly("Calma");
+        assertThat(result.content().getFirst().tags()).extracting(EntryTagResponse::name).containsExactly("Água");
+    }
+
+    @Test
+    void deveNormalizarTermoEmBrancoEAplicarOrdenacaoDecrescentePadraoNaBusca() {
+        UUID userId = UUID.randomUUID();
+        EntryFilter filter = new EntryFilter("   ", null, null, null, null, null, null, null, null, null);
+        Pageable expectedPageable = PageRequest.of(
+                0,
+                20,
+                Sort.by(Sort.Direction.DESC, "occurred_at", "created_at")
+        );
+
+        when(entryRepository.searchByUserId(userId, EntryFilter.empty(), expectedPageable))
+                .thenReturn(Page.empty(expectedPageable));
+
+        PageResponse<EntryResponse> result = entryService.search(userId, filter, Pageable.unpaged());
+
+        assertThat(result.content()).isEmpty();
+        assertThat(result.totalElements()).isZero();
+        assertThat(result.first()).isTrue();
+        assertThat(result.last()).isTrue();
+        verify(entryRepository, never()).findSymbolLinksByUserIdAndEntryIds(any(), any());
+        verify(entryRepository, never()).findEmotionLinksByUserIdAndEntryIds(any(), any());
+        verify(entryRepository, never()).findTagLinksByUserIdAndEntryIds(any(), any());
+    }
+
+    @Test
+    void deveIsolarBuscaEstritamentePorUserIdEntreContasDiferentes() {
+        UUID userA = UUID.randomUUID();
+        UUID userB = UUID.randomUUID();
+        EntryFilter filter = new EntryFilter("ocean", EntryType.DREAM, null, EntryLanguage.EN, null, null, null, null, null, null);
+        Pageable requestPageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "occurredAt"));
+        Pageable expectedPageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "occurred_at", "created_at"));
+
+        Entry entryOfUserA = Entry.builder()
+                .id(UUID.randomUUID())
+                .userId(userA)
+                .title("Ocean crossing")
+                .entryType(EntryType.DREAM)
+                .language(EntryLanguage.EN)
+                .occurredAt(LocalDate.of(2026, 12, 10))
+                .rawNarrative("Crossing a dark ocean.")
+                .build();
+
+        when(entryRepository.searchByUserId(userA, filter, expectedPageable))
+                .thenReturn(new PageImpl<>(List.of(entryOfUserA), expectedPageable, 1));
+        when(entryRepository.findSymbolLinksByUserIdAndEntryIds(userA, List.of(entryOfUserA.getId())))
+                .thenReturn(List.of());
+        when(entryRepository.findEmotionLinksByUserIdAndEntryIds(userA, List.of(entryOfUserA.getId())))
+                .thenReturn(List.of());
+        when(entryRepository.findTagLinksByUserIdAndEntryIds(userA, List.of(entryOfUserA.getId())))
+                .thenReturn(List.of());
+
+        when(entryRepository.searchByUserId(userB, filter, expectedPageable))
+                .thenReturn(Page.empty(expectedPageable));
+
+        PageResponse<EntryResponse> resultA = entryService.search(userA, filter, requestPageable);
+        PageResponse<EntryResponse> resultB = entryService.search(userB, filter, requestPageable);
+
+        assertThat(resultA.content()).hasSize(1);
+        assertThat(resultA.content().getFirst().title()).isEqualTo("Ocean crossing");
+        assertThat(resultB.content()).isEmpty();
+    }
+
+    @Test
+    void deveRejeitarIntervaloDeDatasInvalidoNaBusca() {
+        UUID userId = UUID.randomUUID();
+        EntryFilter filter = new EntryFilter(
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                LocalDate.of(2026, 12, 20),
+                LocalDate.of(2026, 12, 10)
+        );
+
+        assertThatThrownBy(() -> entryService.search(userId, filter, PageRequest.of(0, 20)))
+                .isInstanceOf(FieldValidationException.class)
+                .extracting("field", "message")
+                .containsExactly("startDate", "entry.error.invalidDateRange");
+
+        verify(entryRepository, never()).searchByUserId(any(), any(), any());
+    }
+
+    @Test
+    void deveRejeitarTamanhoDePaginaAcimaDoLimiteNaBusca() {
+        UUID userId = UUID.randomUUID();
+
+        assertThatThrownBy(() -> entryService.search(userId, EntryFilter.empty(), PageRequest.of(0, 101)))
+                .isInstanceOf(FieldValidationException.class)
+                .extracting("field", "message")
+                .containsExactly("size", "pagination.error.invalidSize");
+
+        verify(entryRepository, never()).searchByUserId(any(), any(), any());
     }
 
     @Test

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.oneiros.common.dto.PageResponse;
 import com.oneiros.common.exception.EmotionAlreadyExistsException;
 import com.oneiros.common.exception.EmotionNotFoundException;
 import java.time.OffsetDateTime;
@@ -20,6 +21,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 @ExtendWith(MockitoExtension.class)
 class EmotionServiceTest {
@@ -42,15 +47,19 @@ class EmotionServiceTest {
                 .createdAt(now)
                 .build();
 
-        when(emotionRepository.findAllByUserId(userId)).thenReturn(List.of(emotion));
+        EmotionFilter filter = new EmotionFilter("  Ser  ");
+        Pageable pageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.ASC, "name"));
+        when(emotionRepository.searchByUserId(userId, new EmotionFilter("Ser"), pageable))
+                .thenReturn(new PageImpl<>(List.of(emotion), pageable, 1));
 
-        List<EmotionResponse> result = emotionService.list(userId);
+        PageResponse<EmotionResponse> result = emotionService.list(userId, filter, pageable);
 
-        assertThat(result).hasSize(1);
-        assertThat(result.getFirst().id()).isEqualTo(emotion.getId());
-        assertThat(result.getFirst().name()).isEqualTo("Serenidade");
-        assertThat(result.getFirst().colorHex()).isEqualTo("#38BDF8");
-        verify(emotionRepository).findAllByUserId(userId);
+        assertThat(result.content()).hasSize(1);
+        assertThat(result.totalElements()).isEqualTo(1);
+        assertThat(result.content().getFirst().id()).isEqualTo(emotion.getId());
+        assertThat(result.content().getFirst().name()).isEqualTo("Serenidade");
+        assertThat(result.content().getFirst().colorHex()).isEqualTo("#38BDF8");
+        verify(emotionRepository).searchByUserId(userId, new EmotionFilter("Ser"), pageable);
     }
 
     @Test

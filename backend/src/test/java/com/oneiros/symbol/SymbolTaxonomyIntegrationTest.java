@@ -126,8 +126,8 @@ class SymbolTaxonomyIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .param("categoryId", categoryId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].name").value("Oceano"));
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].name").value("Oceano"));
 
         mockMvc.perform(put("/api/symbols/" + symbolId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
@@ -197,7 +197,7 @@ class SymbolTaxonomyIntegrationTest {
         mockMvc.perform(get("/api/symbol-categories")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenB))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(0));
+                .andExpect(jsonPath("$.totalElements").value(0));
 
         mockMvc.perform(get("/api/symbol-categories/" + categoryAId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenB))

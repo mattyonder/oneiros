@@ -4,6 +4,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -13,13 +15,30 @@ public interface TagRepository extends JpaRepository<Tag, UUID> {
 
     @Query(
             value = """
-                    SELECT * FROM tags
-                    WHERE user_id = :userId
-                    ORDER BY LOWER(name) ASC, name ASC
+                    SELECT t.*
+                    FROM tags t
+                    WHERE t.user_id = :userId
+                      AND (
+                          CAST(:#{#filter.name()} AS TEXT) IS NULL
+                          OR LOWER(t.name) LIKE LOWER(CONCAT('%', CAST(:#{#filter.name()} AS TEXT), '%'))
+                      )
+                    """,
+            countQuery = """
+                    SELECT COUNT(*)
+                    FROM tags t
+                    WHERE t.user_id = :userId
+                      AND (
+                          CAST(:#{#filter.name()} AS TEXT) IS NULL
+                          OR LOWER(t.name) LIKE LOWER(CONCAT('%', CAST(:#{#filter.name()} AS TEXT), '%'))
+                      )
                     """,
             nativeQuery = true
     )
-    List<Tag> findAllByUserId(@Param("userId") UUID userId);
+    Page<Tag> searchByUserId(
+            @Param("userId") UUID userId,
+            @Param("filter") TagFilter filter,
+            Pageable pageable
+    );
 
     @Query(
             value = """

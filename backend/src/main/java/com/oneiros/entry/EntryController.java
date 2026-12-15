@@ -1,15 +1,18 @@
 package com.oneiros.entry;
 
-import com.oneiros.security.AuthenticatedUser;
+import com.oneiros.common.dto.PageResponse;
+import com.oneiros.security.AuthenticatedController;
 import jakarta.validation.Valid;
-import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,58 +24,48 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/entries")
 @RequiredArgsConstructor
-public class EntryController {
+public class EntryController extends AuthenticatedController {
 
     private final EntryService entryService;
 
     @GetMapping
-    public ResponseEntity<List<EntryResponse>> list(
-            @AuthenticationPrincipal AuthenticatedUser authenticatedUser
+    public ResponseEntity<PageResponse<EntryResponse>> list(
+            @ModelAttribute EntryFilter filter,
+            @PageableDefault(size = 20, sort = "occurredAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        return ResponseEntity.ok(entryService.list(authenticatedUser.id()));
+        return ResponseEntity.ok(entryService.search(currentUserId(), filter, pageable));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<EntryResponse> getById(
-            @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
-            @PathVariable UUID id
-    ) {
-        return ResponseEntity.ok(entryService.getById(authenticatedUser.id(), id));
+    public ResponseEntity<EntryResponse> getById(@PathVariable UUID id) {
+        return ResponseEntity.ok(entryService.getById(currentUserId(), id));
     }
 
     @PostMapping
-    public ResponseEntity<EntryResponse> create(
-            @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
-            @Valid @RequestBody EntryRequest request
-    ) {
-        EntryResponse response = entryService.create(authenticatedUser.id(), request);
+    public ResponseEntity<EntryResponse> create(@Valid @RequestBody EntryRequest request) {
+        EntryResponse response = entryService.create(currentUserId(), request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<EntryResponse> update(
-            @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
             @PathVariable UUID id,
             @Valid @RequestBody EntryRequest request
     ) {
-        return ResponseEntity.ok(entryService.update(authenticatedUser.id(), id, request));
+        return ResponseEntity.ok(entryService.update(currentUserId(), id, request));
     }
 
     @PatchMapping("/{id}/free-associations")
     public ResponseEntity<EntryResponse> updateFreeAssociations(
-            @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
             @PathVariable UUID id,
             @RequestBody UpdateFreeAssociationsRequest request
     ) {
-        return ResponseEntity.ok(entryService.updateFreeAssociations(authenticatedUser.id(), id, request));
+        return ResponseEntity.ok(entryService.updateFreeAssociations(currentUserId(), id, request));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(
-            @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
-            @PathVariable UUID id
-    ) {
-        entryService.delete(authenticatedUser.id(), id);
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        entryService.delete(currentUserId(), id);
         return ResponseEntity.noContent().build();
     }
 }

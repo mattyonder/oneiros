@@ -162,7 +162,7 @@ class EmotionTagIntegrationTest {
         mockMvc.perform(get("/api/emotions")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenB))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(0));
+                .andExpect(jsonPath("$.totalElements").value(0));
 
         mockMvc.perform(get("/api/emotions/" + emotionAId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenB))
@@ -175,7 +175,7 @@ class EmotionTagIntegrationTest {
         mockMvc.perform(get("/api/tags")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenB))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(0));
+                .andExpect(jsonPath("$.totalElements").value(0));
 
         mockMvc.perform(get("/api/tags/" + tagAId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenB))

@@ -1,10 +1,16 @@
 package com.oneiros.tag;
 
+import com.oneiros.common.dto.PageResponse;
+import com.oneiros.common.dto.PaginationUtils;
 import com.oneiros.common.exception.TagAlreadyExistsException;
 import com.oneiros.common.exception.TagNotFoundException;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,14 +18,30 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class TagService {
 
+    private static final Map<String, List<String>> ALLOWED_SORT_COLUMNS = Map.of(
+            "name", List.of("name"),
+            "createdAt", List.of("created_at")
+    );
+    private static final List<String> DEFAULT_SORT_COLUMNS = List.of("name");
+
     private final TagRepository tagRepository;
 
     @Transactional(readOnly = true)
-    public List<TagResponse> list(UUID userId) {
-        return tagRepository.findAllByUserId(userId)
-                .stream()
+    public PageResponse<TagResponse> list(UUID userId, TagFilter filter, Pageable pageable) {
+        TagFilter normalizedFilter = (filter != null ? filter : TagFilter.empty()).normalized();
+        Pageable effectivePageable = PaginationUtils.resolve(
+                pageable,
+                Sort.Direction.ASC,
+                ALLOWED_SORT_COLUMNS,
+                DEFAULT_SORT_COLUMNS
+        );
+
+        Page<Tag> page = tagRepository.searchByUserId(userId, normalizedFilter, effectivePageable);
+        List<TagResponse> content = page.getContent().stream()
                 .map(TagResponse::from)
                 .toList();
+
+        return PageResponse.of(content, page);
     }
 
     @Transactional(readOnly = true)

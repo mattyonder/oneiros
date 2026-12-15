@@ -5,6 +5,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -14,13 +16,130 @@ public interface EntryRepository extends JpaRepository<Entry, UUID> {
 
     @Query(
             value = """
-                    SELECT * FROM entries
-                    WHERE user_id = :userId
-                    ORDER BY occurred_at DESC, created_at DESC
+                    SELECT e.*
+                    FROM entries e
+                    WHERE e.user_id = :userId
+                      AND (
+                          CAST(:#{#filter.query()} AS TEXT) IS NULL
+                          OR (e.language = 'PT' AND e.search_vector @@ plainto_tsquery('portuguese', CAST(:#{#filter.query()} AS TEXT)))
+                          OR (e.language = 'EN' AND e.search_vector @@ plainto_tsquery('english', CAST(:#{#filter.query()} AS TEXT)))
+                      )
+                      AND (CAST(:#{#filter.entryType()?.name()} AS VARCHAR) IS NULL OR e.entry_type = CAST(:#{#filter.entryType()?.name()} AS VARCHAR))
+                      AND (CAST(:#{#filter.dreamSubtype()?.name()} AS VARCHAR) IS NULL OR e.dream_subtype = CAST(:#{#filter.dreamSubtype()?.name()} AS VARCHAR))
+                      AND (CAST(:#{#filter.language()?.name()} AS VARCHAR) IS NULL OR e.language = CAST(:#{#filter.language()?.name()} AS VARCHAR))
+                      AND (
+                          CAST(:#{#filter.symbolId()} AS UUID) IS NULL
+                          OR EXISTS (
+                              SELECT 1
+                              FROM entry_symbols es
+                              INNER JOIN symbols s ON s.id = es.symbol_id
+                              WHERE es.entry_id = e.id
+                                AND es.symbol_id = CAST(:#{#filter.symbolId()} AS UUID)
+                                AND s.user_id = :userId
+                          )
+                      )
+                      AND (
+                          CAST(:#{#filter.categoryId()} AS UUID) IS NULL
+                          OR EXISTS (
+                              SELECT 1
+                              FROM entry_symbols es
+                              INNER JOIN symbols s ON s.id = es.symbol_id
+                              WHERE es.entry_id = e.id
+                                AND s.category_id = CAST(:#{#filter.categoryId()} AS UUID)
+                                AND s.user_id = :userId
+                          )
+                      )
+                      AND (
+                          CAST(:#{#filter.emotionId()} AS UUID) IS NULL
+                          OR EXISTS (
+                              SELECT 1
+                              FROM entry_emotions ee
+                              INNER JOIN emotions em ON em.id = ee.emotion_id
+                              WHERE ee.entry_id = e.id
+                                AND ee.emotion_id = CAST(:#{#filter.emotionId()} AS UUID)
+                                AND em.user_id = :userId
+                          )
+                      )
+                      AND (
+                          CAST(:#{#filter.tagId()} AS UUID) IS NULL
+                          OR EXISTS (
+                              SELECT 1
+                              FROM entry_tags et
+                              INNER JOIN tags t ON t.id = et.tag_id
+                              WHERE et.entry_id = e.id
+                                AND et.tag_id = CAST(:#{#filter.tagId()} AS UUID)
+                                AND t.user_id = :userId
+                          )
+                      )
+                      AND (CAST(:#{#filter.startDate()} AS DATE) IS NULL OR e.occurred_at >= CAST(:#{#filter.startDate()} AS DATE))
+                      AND (CAST(:#{#filter.endDate()} AS DATE) IS NULL OR e.occurred_at <= CAST(:#{#filter.endDate()} AS DATE))
+                    """,
+            countQuery = """
+                    SELECT COUNT(*)
+                    FROM entries e
+                    WHERE e.user_id = :userId
+                      AND (
+                          CAST(:#{#filter.query()} AS TEXT) IS NULL
+                          OR (e.language = 'PT' AND e.search_vector @@ plainto_tsquery('portuguese', CAST(:#{#filter.query()} AS TEXT)))
+                          OR (e.language = 'EN' AND e.search_vector @@ plainto_tsquery('english', CAST(:#{#filter.query()} AS TEXT)))
+                      )
+                      AND (CAST(:#{#filter.entryType()?.name()} AS VARCHAR) IS NULL OR e.entry_type = CAST(:#{#filter.entryType()?.name()} AS VARCHAR))
+                      AND (CAST(:#{#filter.dreamSubtype()?.name()} AS VARCHAR) IS NULL OR e.dream_subtype = CAST(:#{#filter.dreamSubtype()?.name()} AS VARCHAR))
+                      AND (CAST(:#{#filter.language()?.name()} AS VARCHAR) IS NULL OR e.language = CAST(:#{#filter.language()?.name()} AS VARCHAR))
+                      AND (
+                          CAST(:#{#filter.symbolId()} AS UUID) IS NULL
+                          OR EXISTS (
+                              SELECT 1
+                              FROM entry_symbols es
+                              INNER JOIN symbols s ON s.id = es.symbol_id
+                              WHERE es.entry_id = e.id
+                                AND es.symbol_id = CAST(:#{#filter.symbolId()} AS UUID)
+                                AND s.user_id = :userId
+                          )
+                      )
+                      AND (
+                          CAST(:#{#filter.categoryId()} AS UUID) IS NULL
+                          OR EXISTS (
+                              SELECT 1
+                              FROM entry_symbols es
+                              INNER JOIN symbols s ON s.id = es.symbol_id
+                              WHERE es.entry_id = e.id
+                                AND s.category_id = CAST(:#{#filter.categoryId()} AS UUID)
+                                AND s.user_id = :userId
+                          )
+                      )
+                      AND (
+                          CAST(:#{#filter.emotionId()} AS UUID) IS NULL
+                          OR EXISTS (
+                              SELECT 1
+                              FROM entry_emotions ee
+                              INNER JOIN emotions em ON em.id = ee.emotion_id
+                              WHERE ee.entry_id = e.id
+                                AND ee.emotion_id = CAST(:#{#filter.emotionId()} AS UUID)
+                                AND em.user_id = :userId
+                          )
+                      )
+                      AND (
+                          CAST(:#{#filter.tagId()} AS UUID) IS NULL
+                          OR EXISTS (
+                              SELECT 1
+                              FROM entry_tags et
+                              INNER JOIN tags t ON t.id = et.tag_id
+                              WHERE et.entry_id = e.id
+                                AND et.tag_id = CAST(:#{#filter.tagId()} AS UUID)
+                                AND t.user_id = :userId
+                          )
+                      )
+                      AND (CAST(:#{#filter.startDate()} AS DATE) IS NULL OR e.occurred_at >= CAST(:#{#filter.startDate()} AS DATE))
+                      AND (CAST(:#{#filter.endDate()} AS DATE) IS NULL OR e.occurred_at <= CAST(:#{#filter.endDate()} AS DATE))
                     """,
             nativeQuery = true
     )
-    List<Entry> findAllByUserId(@Param("userId") UUID userId);
+    Page<Entry> searchByUserId(
+            @Param("userId") UUID userId,
+            @Param("filter") EntryFilter filter,
+            Pageable pageable
+    );
 
     @Query(
             value = """

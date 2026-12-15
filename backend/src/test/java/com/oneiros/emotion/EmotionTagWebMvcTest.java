@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.oneiros.common.config.LocaleConfig;
+import com.oneiros.common.dto.PageResponse;
 import com.oneiros.common.exception.EmotionAlreadyExistsException;
 import com.oneiros.common.exception.EmotionNotFoundException;
 import com.oneiros.common.exception.GlobalExceptionHandler;
@@ -22,6 +23,7 @@ import com.oneiros.security.JwtService;
 import com.oneiros.security.RestAuthenticationEntryPoint;
 import com.oneiros.security.SecurityConfig;
 import com.oneiros.tag.TagController;
+import com.oneiros.tag.TagFilter;
 import com.oneiros.tag.TagRequest;
 import com.oneiros.tag.TagResponse;
 import com.oneiros.tag.TagService;
@@ -35,6 +37,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -147,14 +152,34 @@ class EmotionTagWebMvcTest {
         EmotionResponse emotionResponse = new EmotionResponse(emotionId, "Calma", "#64748B", now);
         TagResponse tagResponse = new TagResponse(tagId, "Infância", now);
 
+        Pageable defaultPageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.ASC, "name"));
+        PageResponse<EmotionResponse> emotionPage = new PageResponse<>(
+                List.of(emotionResponse),
+                0,
+                20,
+                1,
+                1,
+                true,
+                true
+        );
+        PageResponse<TagResponse> tagPage = new PageResponse<>(
+                List.of(tagResponse),
+                0,
+                20,
+                1,
+                1,
+                true,
+                true
+        );
+
         when(emotionService.create(eq(user.id()), eq(new EmotionRequest("Calma", null)))).thenReturn(emotionResponse);
-        when(emotionService.list(user.id())).thenReturn(List.of(emotionResponse));
+        when(emotionService.list(user.id(), EmotionFilter.empty(), defaultPageable)).thenReturn(emotionPage);
         when(emotionService.getById(user.id(), emotionId)).thenReturn(emotionResponse);
         when(emotionService.update(eq(user.id()), eq(emotionId), any(EmotionRequest.class)))
                 .thenReturn(emotionResponse);
 
         when(tagService.create(eq(user.id()), eq(new TagRequest("Infância")))).thenReturn(tagResponse);
-        when(tagService.list(user.id())).thenReturn(List.of(tagResponse));
+        when(tagService.list(user.id(), TagFilter.empty(), defaultPageable)).thenReturn(tagPage);
         when(tagService.getById(user.id(), tagId)).thenReturn(tagResponse);
         when(tagService.update(eq(user.id()), eq(tagId), any(TagRequest.class))).thenReturn(tagResponse);
 
@@ -173,7 +198,8 @@ class EmotionTagWebMvcTest {
         mockMvc.perform(get("/api/emotions")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-crud"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].name").value("Calma"));
+                .andExpect(jsonPath("$.content[0].name").value("Calma"))
+                .andExpect(jsonPath("$.totalElements").value(1));
 
         mockMvc.perform(put("/api/emotions/" + emotionId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-crud")
@@ -206,7 +232,8 @@ class EmotionTagWebMvcTest {
         mockMvc.perform(get("/api/tags")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-crud"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].name").value("Infância"));
+                .andExpect(jsonPath("$.content[0].name").value("Infância"))
+                .andExpect(jsonPath("$.totalElements").value(1));
 
         mockMvc.perform(put("/api/tags/" + tagId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-crud")
