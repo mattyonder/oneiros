@@ -105,6 +105,7 @@ export class SymbolFormComponent extends BaseComponent implements OnInit {
   symbolToEdit = input<ISymbolDto | null>(null);
   emitCloseModal = output<void>();
   emitCloseModalAfterSuccess = output<boolean>();
+  saved = output<ISymbolDto>();
 
   readonly #symbolService = inject(SymbolService);
   readonly #transloco = inject(TranslocoService);
@@ -146,9 +147,10 @@ export class SymbolFormComponent extends BaseComponent implements OnInit {
         takeUntilDestroyed(this.#destroyRef)
       )
       .subscribe({
-        next: () => {
+        next: (res) => {
           const messageKey = editing ? "taxonomy.symbol.updated" : "taxonomy.symbol.created";
           this.messageService.showSuccessMessage(this.#transloco.translate(messageKey));
+          this.saved.emit(res);
           this.emitCloseModalAfterSuccess.emit(true);
         },
         error: (error) => this.errorHandler.handleError(error),

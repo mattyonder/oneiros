@@ -97,6 +97,7 @@ export class EmotionFormComponent extends BaseComponent implements OnInit {
   emotionToEdit = input<IEmotionDto | null>(null);
   emitCloseModal = output<void>();
   emitCloseModalAfterSuccess = output<boolean>();
+  saved = output<IEmotionDto>();
 
   readonly #emotionService = inject(EmotionService);
   readonly #transloco = inject(TranslocoService);
@@ -152,9 +153,10 @@ export class EmotionFormComponent extends BaseComponent implements OnInit {
         takeUntilDestroyed(this.#destroyRef)
       )
       .subscribe({
-        next: () => {
+        next: (res) => {
           const messageKey = editing ? "taxonomy.emotion.updated" : "taxonomy.emotion.created";
           this.messageService.showSuccessMessage(this.#transloco.translate(messageKey));
+          this.saved.emit(res);
           this.emitCloseModalAfterSuccess.emit(true);
         },
         error: (error) => this.errorHandler.handleError(error),

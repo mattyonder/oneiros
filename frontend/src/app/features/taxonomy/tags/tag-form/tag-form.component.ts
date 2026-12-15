@@ -66,6 +66,7 @@ export class TagFormComponent extends BaseComponent implements OnInit {
   tagToEdit = input<ITagDto | null>(null);
   emitCloseModal = output<void>();
   emitCloseModalAfterSuccess = output<boolean>();
+  saved = output<ITagDto>();
 
   readonly #tagService = inject(TagService);
   readonly #transloco = inject(TranslocoService);
@@ -103,9 +104,10 @@ export class TagFormComponent extends BaseComponent implements OnInit {
         takeUntilDestroyed(this.#destroyRef)
       )
       .subscribe({
-        next: () => {
+        next: (res) => {
           const messageKey = editing ? "taxonomy.tag.updated" : "taxonomy.tag.created";
           this.messageService.showSuccessMessage(this.#transloco.translate(messageKey));
+          this.saved.emit(res);
           this.emitCloseModalAfterSuccess.emit(true);
         },
         error: (error) => this.errorHandler.handleError(error),

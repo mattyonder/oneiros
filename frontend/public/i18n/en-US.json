@@ -63,14 +63,49 @@
   },
   "entry": {
     "title": "Title",
+    "titlePlaceholder": "Descriptive entry title",
     "dream": "Dream",
     "reflection": "Reflection",
+    "entryType": "Entry type",
     "rawNarrative": "Descriptive narrative",
+    "rawNarrativeHint": "Describe the experience directly and faithfully without premature interpretation.",
+    "rawNarrativePlaceholder": "Write the raw narrative as you remember it...",
     "freeAssociations": "Free associations",
+    "freeAssociationsHint": "Separate section for subsequent free notes, memories, or personal connections.",
+    "freeAssociationsPlaceholder": "Add optional free notes separated from the original narrative...",
     "occurredAt": "Occurrence date",
     "clarityLevel": "Clarity level",
+    "clarityScaleHint": "Scale from 1 (faint) to 5 (very vivid).",
+    "clearClarity": "Clear",
     "dreamSubtype": "Dream subtype",
-    "language": "Narrative language"
+    "selectDreamSubtype": "Not specified",
+    "subtypes": {
+      "COMMON": "Common",
+      "RECURRENT": "Recurrent",
+      "LUCID": "Lucid",
+      "NIGHTMARE": "Nightmare",
+      "FRAGMENT": "Fragment"
+    },
+    "language": "Narrative language",
+    "languages": {
+      "PT": "Portuguese (PT)",
+      "EN": "English (EN)"
+    },
+    "createTitle": "New entry",
+    "editTitle": "Edit entry",
+    "formSubtitle": "Record the descriptive narrative separately from free associations and link items from your repertoire.",
+    "newEntry": "New entry",
+    "taxonomySection": "Taxonomic links",
+    "taxonomySectionHint": "Select multiple symbols, emotions, and tags or create new items inline without losing your draft.",
+    "inlineAddCategory": "New category",
+    "inlineAddSymbol": "New symbol",
+    "inlineAddEmotion": "New emotion",
+    "inlineAddTag": "New tag",
+    "noSymbols": "No symbols registered yet.",
+    "noEmotions": "No emotions registered yet.",
+    "noTags": "No tags registered yet.",
+    "created": "Entry created successfully.",
+    "updated": "Entry updated successfully."
   },
   "taxonomy": {
     "title": "Personal taxonomy",
@@ -151,7 +186,9 @@
     "maxLength": "Must be at most {{requiredLength}} characters.",
     "invalidEmail": "Please enter a valid email address.",
     "weakPassword": "Password must contain at least one uppercase letter, one lowercase letter, and one number.",
-    "invalidHexColor": "Please enter a hexadecimal color in #RRGGBB format."
+    "invalidHexColor": "Please enter a hexadecimal color in #RRGGBB format.",
+    "min": "Minimum allowed value is {{min}}.",
+    "max": "Maximum allowed value is {{max}}."
   },
   "error": {
     "unexpected": "An unexpected error occurred. Please try again."

@@ -47,6 +47,8 @@ export class ErrorHandlerService {
     }
     if (errors["weakPassword"]) return this.#transloco.translate("validation.weakPassword");
     if (errors["invalidHexColor"]) return this.#transloco.translate("validation.invalidHexColor");
+    if (errors["min"]) return this.#transloco.translate("validation.min", { min: errors["min"].min });
+    if (errors["max"]) return this.#transloco.translate("validation.max", { max: errors["max"].max });
 
     return this.#transloco.translate("error.unexpected");
   }

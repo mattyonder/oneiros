@@ -85,6 +85,7 @@ export class SymbolCategoryFormComponent extends BaseComponent implements OnInit
   categoryToEdit = input<ISymbolCategoryDto | null>(null);
   emitCloseModal = output<void>();
   emitCloseModalAfterSuccess = output<boolean>();
+  saved = output<ISymbolCategoryDto>();
 
   readonly #symbolCategoryService = inject(SymbolCategoryService);
   readonly #transloco = inject(TranslocoService);
@@ -126,9 +127,10 @@ export class SymbolCategoryFormComponent extends BaseComponent implements OnInit
         takeUntilDestroyed(this.#destroyRef)
       )
       .subscribe({
-        next: () => {
+        next: (res) => {
           const messageKey = editing ? "taxonomy.categories.updated" : "taxonomy.categories.created";
           this.messageService.showSuccessMessage(this.#transloco.translate(messageKey));
+          this.saved.emit(res);
           this.emitCloseModalAfterSuccess.emit(true);
         },
         error: (error) => this.errorHandler.handleError(error),

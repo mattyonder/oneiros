@@ -63,14 +63,49 @@
   },
   "entry": {
     "title": "Título",
+    "titlePlaceholder": "Título descritivo da entrada",
     "dream": "Sonho",
     "reflection": "Reflexão",
+    "entryType": "Tipo de entrada",
     "rawNarrative": "Relato descritivo",
+    "rawNarrativeHint": "Descreva a experiência de forma direta e fiel, sem interpretações antecipadas.",
+    "rawNarrativePlaceholder": "Escreva o relato bruto exatamente como se lembra...",
     "freeAssociations": "Associações livres",
+    "freeAssociationsHint": "Bloco separado para notas posteriores, lembranças ou conexões livres do próprio autor.",
+    "freeAssociationsPlaceholder": "Adicione notas ou associações livres separadas do relato original (opcional)...",
     "occurredAt": "Data do ocorrido",
     "clarityLevel": "Nível de clareza",
+    "clarityScaleHint": "Escala de 1 (vago) a 5 (muito nítido).",
+    "clearClarity": "Limpar",
     "dreamSubtype": "Subtipo do sonho",
-    "language": "Idioma da narrativa"
+    "selectDreamSubtype": "Não especificado",
+    "subtypes": {
+      "COMMON": "Comum",
+      "RECURRENT": "Recorrente",
+      "LUCID": "Lúcido",
+      "NIGHTMARE": "Pesadelo",
+      "FRAGMENT": "Fragmento"
+    },
+    "language": "Idioma da narrativa",
+    "languages": {
+      "PT": "Português (PT)",
+      "EN": "Inglês (EN)"
+    },
+    "createTitle": "Nova entrada",
+    "editTitle": "Editar entrada",
+    "formSubtitle": "Registre o relato descritivo separado das associações livres e vincule elementos do seu repertório.",
+    "newEntry": "Nova entrada",
+    "taxonomySection": "Vínculos taxonômicos",
+    "taxonomySectionHint": "Selecione múltiplos símbolos, emoções e tags ou cadastre novos sem sair deste formulário.",
+    "inlineAddCategory": "Nova categoria",
+    "inlineAddSymbol": "Novo símbolo",
+    "inlineAddEmotion": "Nova emoção",
+    "inlineAddTag": "Nova tag",
+    "noSymbols": "Nenhum símbolo cadastrado ainda.",
+    "noEmotions": "Nenhuma emoção cadastrada ainda.",
+    "noTags": "Nenhuma tag cadastrada ainda.",
+    "created": "Entrada registrada com sucesso.",
+    "updated": "Entrada atualizada com sucesso."
   },
   "taxonomy": {
     "title": "Taxonomia pessoal",
@@ -151,7 +186,9 @@
     "maxLength": "Informe no máximo {{requiredLength}} caracteres.",
     "invalidEmail": "Informe um e-mail válido.",
     "weakPassword": "A senha deve conter ao menos uma letra maiúscula, uma minúscula e um número.",
-    "invalidHexColor": "Informe uma cor hexadecimal no formato #RRGGBB."
+    "invalidHexColor": "Informe uma cor hexadecimal no formato #RRGGBB.",
+    "min": "O valor mínimo permitido é {{min}}.",
+    "max": "O valor máximo permitido é {{max}}."
   },
   "error": {
     "unexpected": "Ocorreu um erro inesperado. Tente novamente."
