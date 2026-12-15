@@ -10,6 +10,7 @@ import {
 import { provideRouter } from "@angular/router";
 import { provideTransloco } from "@jsverse/transloco";
 import { routes } from "./app.routes";
+import { authInterceptor } from "./core/auth/auth.interceptor";
 import { languageInterceptor } from "./core/i18n/language.interceptor";
 import { LanguageService } from "./core/i18n/language.service";
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from "./core/i18n/supported-language.type";
@@ -20,7 +21,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideZonelessChangeDetection(),
     provideRouter(routes),
-    provideHttpClient(withInterceptors([languageInterceptor])),
+    provideHttpClient(withInterceptors([languageInterceptor, authInterceptor])),
     provideTransloco({
       config: {
         availableLangs: [...SUPPORTED_LANGUAGES],

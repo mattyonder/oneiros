@@ -40,7 +40,24 @@
     "logout": "Sair",
     "email": "E-mail",
     "password": "Senha",
-    "name": "Nome"
+    "name": "Nome",
+    "loginTitle": "Acessar sua conta",
+    "loginSubtitle": "Entre para registrar e consultar sua cartografia pessoal.",
+    "registerTitle": "Criar nova conta",
+    "registerSubtitle": "Configure seu espaço privado para sonhos, símbolos e reflexões.",
+    "submitLogin": "Entrar",
+    "submitRegister": "Criar conta",
+    "noAccount": "Ainda não possui conta?",
+    "hasAccount": "Já possui uma conta?",
+    "goToRegister": "Cadastre-se",
+    "goToLogin": "Entrar",
+    "namePlaceholder": "Seu nome de exibição",
+    "emailPlaceholder": "voce@exemplo.com",
+    "passwordPlaceholder": "Digite sua senha",
+    "passwordHint": "Mínimo de 8 caracteres com letra maiúscula, minúscula e número.",
+    "loginSuccess": "Sessão iniciada com sucesso.",
+    "registerSuccess": "Conta criada com sucesso.",
+    "sessionExpired": "Sua sessão expirou. Entre novamente."
   },
   "entry": {
     "title": "Título",
@@ -66,8 +83,13 @@
   },
   "validation": {
     "required": "Este campo é obrigatório.",
-    "maxLength": "Limite máximo de caracteres excedido.",
+    "minLength": "Informe no mínimo {{requiredLength}} caracteres.",
+    "maxLength": "Informe no máximo {{requiredLength}} caracteres.",
     "invalidEmail": "Informe um e-mail válido.",
+    "weakPassword": "A senha deve conter ao menos uma letra maiúscula, uma minúscula e um número.",
     "invalidHexColor": "Informe uma cor hexadecimal no formato #RRGGBB."
+  },
+  "error": {
+    "unexpected": "Ocorreu um erro inesperado. Tente novamente."
   }
 }

@@ -40,7 +40,24 @@
     "logout": "Sign out",
     "email": "Email",
     "password": "Password",
-    "name": "Name"
+    "name": "Name",
+    "loginTitle": "Sign in to your account",
+    "loginSubtitle": "Sign in to record and explore your personal cartography.",
+    "registerTitle": "Create a new account",
+    "registerSubtitle": "Set up your private space for dreams, symbols, and reflections.",
+    "submitLogin": "Sign in",
+    "submitRegister": "Create account",
+    "noAccount": "Don't have an account yet?",
+    "hasAccount": "Already have an account?",
+    "goToRegister": "Create account",
+    "goToLogin": "Sign in",
+    "namePlaceholder": "Your display name",
+    "emailPlaceholder": "you@example.com",
+    "passwordPlaceholder": "Enter your password",
+    "passwordHint": "At least 8 characters with uppercase, lowercase, and a number.",
+    "loginSuccess": "Signed in successfully.",
+    "registerSuccess": "Account created successfully.",
+    "sessionExpired": "Your session has expired. Please sign in again."
   },
   "entry": {
     "title": "Title",
@@ -66,8 +83,13 @@
   },
   "validation": {
     "required": "This field is required.",
-    "maxLength": "Maximum character length exceeded.",
+    "minLength": "Must be at least {{requiredLength}} characters.",
+    "maxLength": "Must be at most {{requiredLength}} characters.",
     "invalidEmail": "Please enter a valid email address.",
+    "weakPassword": "Password must contain at least one uppercase letter, one lowercase letter, and one number.",
     "invalidHexColor": "Please enter a hexadecimal color in #RRGGBB format."
+  },
+  "error": {
+    "unexpected": "An unexpected error occurred. Please try again."
   }
 }

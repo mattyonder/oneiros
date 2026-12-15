@@ -5,6 +5,7 @@ export interface IApiConfig {
 }
 
 export const AUTH_TOKEN_STORAGE_KEY = "oneiros.auth.token";
+export const AUTH_USER_STORAGE_KEY = "oneiros.auth.user";
 export const LANGUAGE_STORAGE_KEY = "oneiros.language";
 
 export const API_CONFIG = new InjectionToken<IApiConfig>("API_CONFIG", {

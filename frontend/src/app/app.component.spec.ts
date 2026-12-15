@@ -2,9 +2,12 @@ import { provideHttpClient, withInterceptors } from "@angular/common/http";
 import { provideHttpClientTesting } from "@angular/common/http/testing";
 import { provideZonelessChangeDetection } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
+import { provideRouter } from "@angular/router";
 import { provideTransloco, Translation, TranslocoLoader } from "@jsverse/transloco";
 import { Observable, of } from "rxjs";
 import { AppComponent } from "./app.component";
+import { AuthService } from "./core/auth/auth.service";
+import { AUTH_TOKEN_STORAGE_KEY, AUTH_USER_STORAGE_KEY } from "./core/config/api.config";
 import { languageInterceptor } from "./core/i18n/language.interceptor";
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from "./core/i18n/supported-language.type";
 
@@ -13,14 +16,17 @@ class AppTranslocoLoader implements TranslocoLoader {
     "pt-BR": {
       app: {
         name: "Oneiros",
-        tagline: "Cartografia pessoal de sonhos, símbolos e reflexões",
-        subtitle: "Espelho neutro para registrar relatos descritivos.",
       },
       nav: {
         entries: "Entradas",
-        taxonomy: "Taxonomia",
-        analytics: "Cartografia",
-        profile: "Perfil",
+      },
+      auth: {
+        login: "Entrar",
+        register: "Criar conta",
+        logout: "Sair",
+      },
+      common: {
+        close: "Fechar",
       },
       language: {
         ariaLabel: "Selecionar idioma da interface",
@@ -33,14 +39,17 @@ class AppTranslocoLoader implements TranslocoLoader {
     "en-US": {
       app: {
         name: "Oneiros",
-        tagline: "Personal cartography of dreams, symbols, and reflections",
-        subtitle: "A neutral mirror for recording descriptive narratives.",
       },
       nav: {
         entries: "Entries",
-        taxonomy: "Taxonomy",
-        analytics: "Cartography",
-        profile: "Profile",
+      },
+      auth: {
+        login: "Sign in",
+        register: "Create account",
+        logout: "Sign out",
+      },
+      common: {
+        close: "Close",
       },
       language: {
         ariaLabel: "Select interface language",
@@ -65,6 +74,7 @@ describe("AppComponent", () => {
       imports: [AppComponent],
       providers: [
         provideZonelessChangeDetection(),
+        provideRouter([]),
         provideHttpClient(withInterceptors([languageInterceptor])),
         provideHttpClientTesting(),
         provideTransloco({
@@ -90,21 +100,38 @@ describe("AppComponent", () => {
     expect(app).toBeTruthy();
   });
 
-  it("deve traduzir menus e textos dinamicamente sem recarregar a página", async () => {
+  it("deve traduzir cabeçalho de autenticação dinamicamente sem recarregar a página", async () => {
     const fixture = TestBed.createComponent(AppComponent);
     await fixture.whenStable();
 
     const compiled = fixture.nativeElement as HTMLElement;
 
-    expect(compiled.querySelector("h1")?.textContent).toContain("Oneiros");
-    expect(compiled.querySelector("nav")?.textContent).toContain("Entradas");
-    expect(compiled.textContent).toContain("Cartografia pessoal de sonhos, símbolos e reflexões");
+    expect(compiled.textContent).toContain("Oneiros");
+    expect(compiled.textContent).toContain("Entrar");
+    expect(compiled.textContent).toContain("Criar conta");
 
     const englishButton = compiled.querySelectorAll("oneiros-language-selector button")[1] as HTMLButtonElement;
     englishButton.click();
     await fixture.whenStable();
 
-    expect(compiled.querySelector("nav")?.textContent).toContain("Entries");
-    expect(compiled.textContent).toContain("Personal cartography of dreams, symbols, and reflections");
+    expect(compiled.textContent).toContain("Sign in");
+    expect(compiled.textContent).toContain("Create account");
+  });
+
+  it("deve exibir menu de navegação e botão de saída quando autenticado", async () => {
+    localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, "session-token");
+    localStorage.setItem(
+      AUTH_USER_STORAGE_KEY,
+      JSON.stringify({ id: "u1", name: "Mateus", email: "mateus@oneiros.dev", preferredLanguage: "pt-BR" })
+    );
+    TestBed.inject(AuthService).restoreSession();
+
+    const fixture = TestBed.createComponent(AppComponent);
+    await fixture.whenStable();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector("nav")?.textContent).toContain("Entradas");
+    expect(compiled.textContent).toContain("Mateus");
+    expect(compiled.textContent).toContain("Sair");
   });
 });
