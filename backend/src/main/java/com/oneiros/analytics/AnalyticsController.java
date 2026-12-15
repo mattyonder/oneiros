@@ -1,0 +1,27 @@
+package com.oneiros.analytics;
+
+import com.oneiros.security.AuthenticatedController;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/analytics")
+@RequiredArgsConstructor
+public class AnalyticsController extends AuthenticatedController {
+
+    private final AnalyticsService analyticsService;
+
+    @GetMapping("/summary")
+    public ResponseEntity<AnalyticsSummaryResponse> getSummary(@ModelAttribute AnalyticsFilter filter) {
+        return ResponseEntity.ok(analyticsService.getSummary(currentUserId(), filter));
+    }
+
+    @GetMapping("/graph")
+    public ResponseEntity<CooccurrenceGraphResponse> getGraph(@ModelAttribute AnalyticsFilter filter) {
+        return ResponseEntity.ok(analyticsService.getGraph(currentUserId(), filter));
+    }
+}
