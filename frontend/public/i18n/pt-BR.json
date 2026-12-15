@@ -1,0 +1,73 @@
+{
+  "app": {
+    "name": "Oneiros",
+    "tagline": "Cartografia pessoal de sonhos, símbolos e reflexões",
+    "subtitle": "Espelho neutro para registrar relatos descritivos, organizar sua taxonomia própria e observar recorrências."
+  },
+  "nav": {
+    "entries": "Entradas",
+    "taxonomy": "Taxonomia",
+    "analytics": "Cartografia",
+    "profile": "Perfil"
+  },
+  "language": {
+    "label": "Idioma",
+    "ariaLabel": "Selecionar idioma da interface",
+    "ptBR": "Português",
+    "enUS": "Inglês",
+    "shortPt": "PT",
+    "shortEn": "EN",
+    "syncError": "Não foi possível sincronizar o idioma preferido com sua conta."
+  },
+  "common": {
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "edit": "Editar",
+    "delete": "Excluir",
+    "create": "Novo",
+    "search": "Buscar",
+    "loading": "Carregando...",
+    "empty": "Nenhum registro encontrado.",
+    "confirm": "Confirmar",
+    "close": "Fechar",
+    "back": "Voltar",
+    "previous": "Anterior",
+    "next": "Próxima"
+  },
+  "auth": {
+    "login": "Entrar",
+    "register": "Criar conta",
+    "logout": "Sair",
+    "email": "E-mail",
+    "password": "Senha",
+    "name": "Nome"
+  },
+  "entry": {
+    "title": "Título",
+    "dream": "Sonho",
+    "reflection": "Reflexão",
+    "rawNarrative": "Relato descritivo",
+    "freeAssociations": "Associações livres",
+    "occurredAt": "Data do ocorrido",
+    "clarityLevel": "Nível de clareza",
+    "dreamSubtype": "Subtipo do sonho",
+    "language": "Idioma da narrativa"
+  },
+  "taxonomy": {
+    "symbolCategories": "Categorias de símbolos",
+    "symbols": "Símbolos",
+    "emotions": "Emoções",
+    "tags": "Tags"
+  },
+  "analytics": {
+    "summary": "Resumo quantitativo",
+    "timeline": "Linha do tempo",
+    "graph": "Grafo de coocorrência"
+  },
+  "validation": {
+    "required": "Este campo é obrigatório.",
+    "maxLength": "Limite máximo de caracteres excedido.",
+    "invalidEmail": "Informe um e-mail válido.",
+    "invalidHexColor": "Informe uma cor hexadecimal no formato #RRGGBB."
+  }
+}

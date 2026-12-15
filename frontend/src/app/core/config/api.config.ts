@@ -1,0 +1,15 @@
+import { InjectionToken } from "@angular/core";
+
+export interface IApiConfig {
+  apiUrl: string;
+}
+
+export const AUTH_TOKEN_STORAGE_KEY = "oneiros.auth.token";
+export const LANGUAGE_STORAGE_KEY = "oneiros.language";
+
+export const API_CONFIG = new InjectionToken<IApiConfig>("API_CONFIG", {
+  providedIn: "root",
+  factory: () => ({
+    apiUrl: "http://localhost:8080/api",
+  }),
+});

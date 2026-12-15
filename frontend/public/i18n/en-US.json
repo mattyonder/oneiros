@@ -1,0 +1,73 @@
+{
+  "app": {
+    "name": "Oneiros",
+    "tagline": "Personal cartography of dreams, symbols, and reflections",
+    "subtitle": "A neutral mirror for recording descriptive narratives, organizing your own taxonomy, and observing recurrences."
+  },
+  "nav": {
+    "entries": "Entries",
+    "taxonomy": "Taxonomy",
+    "analytics": "Cartography",
+    "profile": "Profile"
+  },
+  "language": {
+    "label": "Language",
+    "ariaLabel": "Select interface language",
+    "ptBR": "Portuguese",
+    "enUS": "English",
+    "shortPt": "PT",
+    "shortEn": "EN",
+    "syncError": "Could not sync your preferred language with your account."
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete",
+    "create": "New",
+    "search": "Search",
+    "loading": "Loading...",
+    "empty": "No records found.",
+    "confirm": "Confirm",
+    "close": "Close",
+    "back": "Back",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "auth": {
+    "login": "Sign in",
+    "register": "Create account",
+    "logout": "Sign out",
+    "email": "Email",
+    "password": "Password",
+    "name": "Name"
+  },
+  "entry": {
+    "title": "Title",
+    "dream": "Dream",
+    "reflection": "Reflection",
+    "rawNarrative": "Descriptive narrative",
+    "freeAssociations": "Free associations",
+    "occurredAt": "Occurrence date",
+    "clarityLevel": "Clarity level",
+    "dreamSubtype": "Dream subtype",
+    "language": "Narrative language"
+  },
+  "taxonomy": {
+    "symbolCategories": "Symbol categories",
+    "symbols": "Symbols",
+    "emotions": "Emotions",
+    "tags": "Tags"
+  },
+  "analytics": {
+    "summary": "Quantitative summary",
+    "timeline": "Timeline",
+    "graph": "Co-occurrence graph"
+  },
+  "validation": {
+    "required": "This field is required.",
+    "maxLength": "Maximum character length exceeded.",
+    "invalidEmail": "Please enter a valid email address.",
+    "invalidHexColor": "Please enter a hexadecimal color in #RRGGBB format."
+  }
+}
