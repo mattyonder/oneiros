@@ -1,6 +1,7 @@
 import { Routes } from "@angular/router";
 import { authGuard } from "./core/auth/auth.guard";
 import { AUTH_ROUTES } from "./features/auth/auth.routes";
+import { TAXONOMY_ROUTES } from "./features/taxonomy/taxonomy.routes";
 
 export const routes: Routes = [
   {
@@ -9,6 +10,7 @@ export const routes: Routes = [
     redirectTo: "entries",
   },
   ...AUTH_ROUTES,
+  ...TAXONOMY_ROUTES,
   {
     path: "entries",
     canActivate: [authGuard],

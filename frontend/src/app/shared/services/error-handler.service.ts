@@ -46,6 +46,7 @@ export class ErrorHandlerService {
       });
     }
     if (errors["weakPassword"]) return this.#transloco.translate("validation.weakPassword");
+    if (errors["invalidHexColor"]) return this.#transloco.translate("validation.invalidHexColor");
 
     return this.#transloco.translate("error.unexpected");
   }

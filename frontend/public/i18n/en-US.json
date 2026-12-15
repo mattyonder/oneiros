@@ -32,7 +32,9 @@
     "close": "Close",
     "back": "Back",
     "previous": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "pageOf": "Page {{current}} of {{total}}",
+    "all": "All"
   },
   "auth": {
     "login": "Sign in",
@@ -71,10 +73,72 @@
     "language": "Narrative language"
   },
   "taxonomy": {
+    "title": "Personal taxonomy",
+    "subtitle": "Organize your own categories, symbols, emotions, and tags from your personal repertoire.",
     "symbolCategories": "Symbol categories",
     "symbols": "Symbols",
     "emotions": "Emotions",
-    "tags": "Tags"
+    "tags": "Tags",
+    "categories": {
+      "searchPlaceholder": "Filter categories by name...",
+      "add": "New category",
+      "createTitle": "Add symbol category",
+      "editTitle": "Edit symbol category",
+      "name": "Name",
+      "namePlaceholder": "e.g., Places, Nature, Objects",
+      "description": "Description",
+      "descriptionPlaceholder": "Optional organizational description",
+      "empty": "No categories found.",
+      "created": "Category created successfully.",
+      "updated": "Category updated successfully.",
+      "deleted": "Category deleted successfully."
+    },
+    "symbol": {
+      "searchPlaceholder": "Filter symbols by name...",
+      "filterCategory": "Category",
+      "allCategories": "All categories",
+      "add": "New symbol",
+      "createTitle": "Add symbol",
+      "editTitle": "Edit symbol",
+      "name": "Name",
+      "namePlaceholder": "e.g., Ocean, Bridge, Mirror",
+      "category": "Category",
+      "selectCategory": "Select a category",
+      "noCategoriesHint": "Create a symbol category before adding symbols.",
+      "personalNotes": "Personal free notes",
+      "personalNotesPlaceholder": "Record your own personal notes or observations about this symbol.",
+      "empty": "No symbols found.",
+      "created": "Symbol created successfully.",
+      "updated": "Symbol updated successfully.",
+      "deleted": "Symbol deleted successfully."
+    },
+    "emotion": {
+      "searchPlaceholder": "Filter emotions by name...",
+      "add": "New emotion",
+      "createTitle": "Add emotion",
+      "editTitle": "Edit emotion",
+      "name": "Name",
+      "namePlaceholder": "e.g., Serenity, Curiosity, Restlessness",
+      "colorHex": "Identifier color (hexadecimal)",
+      "colorPickerLabel": "Visual color picker",
+      "colorHint": "Optional. Defaults to #64748B when omitted.",
+      "empty": "No emotions found.",
+      "created": "Emotion created successfully.",
+      "updated": "Emotion updated successfully.",
+      "deleted": "Emotion deleted successfully."
+    },
+    "tag": {
+      "searchPlaceholder": "Filter tags by name...",
+      "add": "New tag",
+      "createTitle": "Add tag",
+      "editTitle": "Edit tag",
+      "name": "Name",
+      "namePlaceholder": "e.g., Childhood, Crossing, Nocturnal",
+      "empty": "No tags found.",
+      "created": "Tag created successfully.",
+      "updated": "Tag updated successfully.",
+      "deleted": "Tag deleted successfully."
+    }
   },
   "analytics": {
     "summary": "Quantitative summary",

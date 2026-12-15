@@ -88,7 +88,7 @@ interface INavItem {
         </div>
       }
 
-      <main class="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-6 py-12">
+      <main class="mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 py-8">
         <router-outlet />
       </main>
     </div>
@@ -98,7 +98,10 @@ interface INavItem {
   },
 })
 export class AppComponent {
-  readonly navItems: readonly INavItem[] = [{ key: "entries", labelKey: "nav.entries", route: "/entries" }];
+  readonly navItems: readonly INavItem[] = [
+    { key: "entries", labelKey: "nav.entries", route: "/entries" },
+    { key: "taxonomy", labelKey: "nav.taxonomy", route: "/taxonomy" },
+  ];
 
   readonly #authService = inject(AuthService);
   readonly #messageService = inject(MessageService);

@@ -32,7 +32,9 @@
     "close": "Fechar",
     "back": "Voltar",
     "previous": "Anterior",
-    "next": "Próxima"
+    "next": "Próxima",
+    "pageOf": "Página {{current}} de {{total}}",
+    "all": "Todas"
   },
   "auth": {
     "login": "Entrar",
@@ -71,10 +73,72 @@
     "language": "Idioma da narrativa"
   },
   "taxonomy": {
+    "title": "Taxonomia pessoal",
+    "subtitle": "Organize suas categorias, símbolos, emoções e tags a partir do seu próprio repertório.",
     "symbolCategories": "Categorias de símbolos",
     "symbols": "Símbolos",
     "emotions": "Emoções",
-    "tags": "Tags"
+    "tags": "Tags",
+    "categories": {
+      "searchPlaceholder": "Filtrar categorias por nome...",
+      "add": "Nova categoria",
+      "createTitle": "Adicionar categoria de símbolo",
+      "editTitle": "Editar categoria de símbolo",
+      "name": "Nome",
+      "namePlaceholder": "Ex.: Lugares, Natureza, Objetos",
+      "description": "Descrição",
+      "descriptionPlaceholder": "Descrição organizacional opcional",
+      "empty": "Nenhuma categoria cadastrada.",
+      "created": "Categoria cadastrada com sucesso.",
+      "updated": "Categoria atualizada com sucesso.",
+      "deleted": "Categoria removida com sucesso."
+    },
+    "symbol": {
+      "searchPlaceholder": "Filtrar símbolos por nome...",
+      "filterCategory": "Categoria",
+      "allCategories": "Todas as categorias",
+      "add": "Novo símbolo",
+      "createTitle": "Adicionar símbolo",
+      "editTitle": "Editar símbolo",
+      "name": "Nome",
+      "namePlaceholder": "Ex.: Oceano, Ponte, Espelho",
+      "category": "Categoria",
+      "selectCategory": "Selecione uma categoria",
+      "noCategoriesHint": "Cadastre uma categoria de símbolo antes de adicionar símbolos.",
+      "personalNotes": "Anotações pessoais livres",
+      "personalNotesPlaceholder": "Registre associações ou observações pessoais livres sobre este símbolo.",
+      "empty": "Nenhum símbolo cadastrado.",
+      "created": "Símbolo cadastrado com sucesso.",
+      "updated": "Símbolo atualizado com sucesso.",
+      "deleted": "Símbolo removido com sucesso."
+    },
+    "emotion": {
+      "searchPlaceholder": "Filtrar emoções por nome...",
+      "add": "Nova emoção",
+      "createTitle": "Adicionar emoção",
+      "editTitle": "Editar emoção",
+      "name": "Nome",
+      "namePlaceholder": "Ex.: Serenidade, Curiosidade, Inquietude",
+      "colorHex": "Cor identificadora (hexadecimal)",
+      "colorPickerLabel": "Seletor visual de cor",
+      "colorHint": "Opcional. Se omitido, aplica o padrão #64748B.",
+      "empty": "Nenhuma emoção cadastrada.",
+      "created": "Emoção cadastrada com sucesso.",
+      "updated": "Emoção atualizada com sucesso.",
+      "deleted": "Emoção removida com sucesso."
+    },
+    "tag": {
+      "searchPlaceholder": "Filtrar tags por nome...",
+      "add": "Nova tag",
+      "createTitle": "Adicionar tag",
+      "editTitle": "Editar tag",
+      "name": "Nome",
+      "namePlaceholder": "Ex.: Infância, Travessia, Noturno",
+      "empty": "Nenhuma tag cadastrada.",
+      "created": "Tag cadastrada com sucesso.",
+      "updated": "Tag atualizada com sucesso.",
+      "deleted": "Tag removida com sucesso."
+    }
   },
   "analytics": {
     "summary": "Resumo quantitativo",
