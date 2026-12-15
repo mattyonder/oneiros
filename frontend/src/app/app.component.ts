@@ -101,6 +101,7 @@ export class AppComponent {
   readonly navItems: readonly INavItem[] = [
     { key: "entries", labelKey: "nav.entries", route: "/entries" },
     { key: "taxonomy", labelKey: "nav.taxonomy", route: "/taxonomy" },
+    { key: "analytics", labelKey: "nav.analytics", route: "/analytics" },
   ];
 
   readonly #authService = inject(AuthService);

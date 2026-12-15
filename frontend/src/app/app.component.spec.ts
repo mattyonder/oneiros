@@ -20,6 +20,7 @@ class AppTranslocoLoader implements TranslocoLoader {
       nav: {
         entries: "Entradas",
         taxonomy: "Taxonomia",
+        analytics: "Cartografia",
       },
       auth: {
         login: "Entrar",
@@ -44,6 +45,7 @@ class AppTranslocoLoader implements TranslocoLoader {
       nav: {
         entries: "Entries",
         taxonomy: "Taxonomy",
+        analytics: "Cartography",
       },
       auth: {
         login: "Sign in",

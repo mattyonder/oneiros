@@ -211,9 +211,51 @@
     }
   },
   "analytics": {
+    "title": "Personal cartography",
+    "subtitle": "Objective overview of recurrences, temporal evolution, and co-occurrences across your repertoire.",
     "summary": "Quantitative summary",
-    "timeline": "Timeline",
-    "graph": "Co-occurrence graph"
+    "timeline": "Temporal evolution",
+    "graph": "Co-occurrence graph",
+    "graphSubtitle": "Nodes are sized by occurrence frequency and edges are weighted by shared entries.",
+    "periodFilter": "Date range",
+    "startDate": "Start date",
+    "endDate": "End date",
+    "granularity": "Grouping",
+    "periods": {
+      "MONTH": "Monthly",
+      "WEEK": "Weekly"
+    },
+    "clearPeriod": "Clear range",
+    "totalEntries": "Total entries",
+    "dreams": "Dreams",
+    "reflections": "Reflections",
+    "distribution": "Distribution by type",
+    "distributionRatio": "{{dreams}}% dreams · {{reflections}}% reflections",
+    "topSymbols": "Most recurrent symbols",
+    "topEmotions": "Most recurrent emotions",
+    "topTags": "Most recurrent tags",
+    "occurrences": "{{count}} occurrence(s)",
+    "sharedEntries": "{{count}} shared entry(ies)",
+    "emptySummary": "No entries found for the selected date range.",
+    "emptyRanking": "No occurrences recorded in this period.",
+    "emptyTimeline": "No entries to display on the timeline.",
+    "emptyGraph": "No linked taxonomy elements found in this period.",
+    "filterNodeTypes": "Filter node types",
+    "nodeTypes": {
+      "SYMBOL": "Symbols",
+      "EMOTION": "Emotions",
+      "TAG": "Tags"
+    },
+    "nodesCount": "{{count}} node(s)",
+    "edgesCount": "{{count}} connection(s)",
+    "fitGraph": "Fit graph",
+    "clearSelection": "Clear selection",
+    "inspectorTitle": "Connection inspector",
+    "inspectorHint": "Select a node in the graph or in the list below to inspect its co-occurrences.",
+    "directConnections": "Direct connections",
+    "noConnections": "This element has no recorded co-occurrences under the current filters.",
+    "visibleElements": "Visible elements",
+    "timelineEntries": "{{total}} entry(ies) ({{dreams}} dreams · {{reflections}} reflections)"
   },
   "validation": {
     "required": "This field is required.",

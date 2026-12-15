@@ -211,9 +211,51 @@
     }
   },
   "analytics": {
+    "title": "Cartografia pessoal",
+    "subtitle": "Painel objetivo de recorrências, evolução temporal e coocorrências do seu repertório.",
     "summary": "Resumo quantitativo",
-    "timeline": "Linha do tempo",
-    "graph": "Grafo de coocorrência"
+    "timeline": "Evolução temporal",
+    "graph": "Grafo de coocorrência",
+    "graphSubtitle": "Nós dimensionados pela frequência de ocorrência e arestas proporcionais às entradas compartilhadas.",
+    "periodFilter": "Recorte de período",
+    "startDate": "Data inicial",
+    "endDate": "Data final",
+    "granularity": "Agrupamento",
+    "periods": {
+      "MONTH": "Mensal",
+      "WEEK": "Semanal"
+    },
+    "clearPeriod": "Limpar período",
+    "totalEntries": "Total de entradas",
+    "dreams": "Sonhos",
+    "reflections": "Reflexões",
+    "distribution": "Distribuição por tipo",
+    "distributionRatio": "{{dreams}}% sonhos · {{reflections}}% reflexões",
+    "topSymbols": "Símbolos mais recorrentes",
+    "topEmotions": "Emoções mais recorrentes",
+    "topTags": "Tags mais recorrentes",
+    "occurrences": "{{count}} ocorrência(s)",
+    "sharedEntries": "{{count}} entrada(s) em comum",
+    "emptySummary": "Nenhum registro encontrado no período selecionado.",
+    "emptyRanking": "Sem ocorrências registradas neste período.",
+    "emptyTimeline": "Sem registros para exibir na evolução temporal.",
+    "emptyGraph": "Nenhum elemento taxonômico vinculado encontrado neste período.",
+    "filterNodeTypes": "Filtrar tipos de nós",
+    "nodeTypes": {
+      "SYMBOL": "Símbolos",
+      "EMOTION": "Emoções",
+      "TAG": "Tags"
+    },
+    "nodesCount": "{{count}} nó(s)",
+    "edgesCount": "{{count}} conexão(ões)",
+    "fitGraph": "Centralizar grafo",
+    "clearSelection": "Limpar seleção",
+    "inspectorTitle": "Inspeção de conexões",
+    "inspectorHint": "Selecione um nó no grafo ou na lista abaixo para inspecionar suas coocorrências.",
+    "directConnections": "Conexões diretas",
+    "noConnections": "Este elemento não possui coocorrências registradas nos filtros atuais.",
+    "visibleElements": "Elementos visíveis",
+    "timelineEntries": "{{total}} entrada(s) ({{dreams}} sonhos · {{reflections}} reflexões)"
   },
   "validation": {
     "required": "Este campo é obrigatório.",
