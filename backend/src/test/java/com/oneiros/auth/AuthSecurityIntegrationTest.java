@@ -149,6 +149,6 @@ class AuthSecurityIntegrationTest {
 
         mockMvc.perform(get("/api/entries")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk());
     }
 }
