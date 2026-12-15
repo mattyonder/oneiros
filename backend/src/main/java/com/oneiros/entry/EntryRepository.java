@@ -21,12 +21,10 @@ public interface EntryRepository extends JpaRepository<Entry, UUID> {
                     WHERE e.user_id = :userId
                       AND (
                           CAST(:#{#filter.query()} AS TEXT) IS NULL
-                          OR (e.language = 'PT' AND e.search_vector @@ plainto_tsquery('portuguese', CAST(:#{#filter.query()} AS TEXT)))
-                          OR (e.language = 'EN' AND e.search_vector @@ plainto_tsquery('english', CAST(:#{#filter.query()} AS TEXT)))
+                          OR e.search_vector @@ plainto_tsquery('simple', CAST(:#{#filter.query()} AS TEXT))
                       )
                       AND (CAST(:#{#filter.entryType()?.name()} AS VARCHAR) IS NULL OR e.entry_type = CAST(:#{#filter.entryType()?.name()} AS VARCHAR))
                       AND (CAST(:#{#filter.dreamSubtype()?.name()} AS VARCHAR) IS NULL OR e.dream_subtype = CAST(:#{#filter.dreamSubtype()?.name()} AS VARCHAR))
-                      AND (CAST(:#{#filter.language()?.name()} AS VARCHAR) IS NULL OR e.language = CAST(:#{#filter.language()?.name()} AS VARCHAR))
                       AND (
                           CAST(:#{#filter.symbolId()} AS UUID) IS NULL
                           OR EXISTS (
@@ -80,12 +78,10 @@ public interface EntryRepository extends JpaRepository<Entry, UUID> {
                     WHERE e.user_id = :userId
                       AND (
                           CAST(:#{#filter.query()} AS TEXT) IS NULL
-                          OR (e.language = 'PT' AND e.search_vector @@ plainto_tsquery('portuguese', CAST(:#{#filter.query()} AS TEXT)))
-                          OR (e.language = 'EN' AND e.search_vector @@ plainto_tsquery('english', CAST(:#{#filter.query()} AS TEXT)))
+                          OR e.search_vector @@ plainto_tsquery('simple', CAST(:#{#filter.query()} AS TEXT))
                       )
                       AND (CAST(:#{#filter.entryType()?.name()} AS VARCHAR) IS NULL OR e.entry_type = CAST(:#{#filter.entryType()?.name()} AS VARCHAR))
                       AND (CAST(:#{#filter.dreamSubtype()?.name()} AS VARCHAR) IS NULL OR e.dream_subtype = CAST(:#{#filter.dreamSubtype()?.name()} AS VARCHAR))
-                      AND (CAST(:#{#filter.language()?.name()} AS VARCHAR) IS NULL OR e.language = CAST(:#{#filter.language()?.name()} AS VARCHAR))
                       AND (
                           CAST(:#{#filter.symbolId()} AS UUID) IS NULL
                           OR EXISTS (
@@ -158,7 +154,6 @@ public interface EntryRepository extends JpaRepository<Entry, UUID> {
                         entry_type = :entryType,
                         dream_subtype = :dreamSubtype,
                         clarity_level = CAST(:clarityLevel AS SMALLINT),
-                        language = :language,
                         occurred_at = :occurredAt,
                         raw_narrative = :rawNarrative,
                         free_associations = :freeAssociations,
@@ -174,7 +169,6 @@ public interface EntryRepository extends JpaRepository<Entry, UUID> {
             @Param("entryType") String entryType,
             @Param("dreamSubtype") String dreamSubtype,
             @Param("clarityLevel") Integer clarityLevel,
-            @Param("language") String language,
             @Param("occurredAt") LocalDate occurredAt,
             @Param("rawNarrative") String rawNarrative,
             @Param("freeAssociations") String freeAssociations

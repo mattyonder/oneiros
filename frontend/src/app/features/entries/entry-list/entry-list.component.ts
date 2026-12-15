@@ -139,21 +139,6 @@ const DEFAULT_ENTRIES_PAGE_SIZE = 10;
             </div>
 
             <div class="flex flex-col gap-1">
-              <label class="text-xs font-medium text-slate-300" for="filter-language">
-                {{ "entry.filterLanguage" | transloco }}
-              </label>
-              <select
-                id="filter-language"
-                formControlName="language"
-                data-testid="filter-language"
-                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option [ngValue]="null">{{ "entry.allLanguages" | transloco }}</option>
-                <option value="PT">{{ "entry.languages.PT" | transloco }}</option>
-                <option value="EN">{{ "entry.languages.EN" | transloco }}</option>
-              </select>
-            </div>
-
-            <div class="flex flex-col gap-1">
               <label class="text-xs font-medium text-slate-300" for="filter-category">
                 {{ "entry.filterCategory" | transloco }}
               </label>
@@ -289,10 +274,6 @@ const DEFAULT_ENTRIES_PAGE_SIZE = 10;
                         {{ "entry.clarityBadge" | transloco: { level: entry.clarityLevel } }}
                       </span>
                     }
-
-                    <span class="rounded-md border border-slate-800 bg-slate-950 px-2 py-0.5 text-slate-400">
-                      {{ entry.language }}
-                    </span>
 
                     @if (entry.freeAssociations) {
                       <span class="rounded-md border border-indigo-900/70 bg-indigo-950/40 px-2 py-0.5 text-indigo-200">
@@ -453,7 +434,6 @@ export class EntryListComponent extends BaseComponent implements OnInit {
     query: this.fb.control(null),
     entryType: this.fb.control(null),
     dreamSubtype: this.fb.control(null),
-    language: this.fb.control(null),
     categoryId: this.fb.control(null),
     symbolId: this.fb.control(null),
     emotionId: this.fb.control(null),
@@ -481,7 +461,6 @@ export class EntryListComponent extends BaseComponent implements OnInit {
         query: null,
         entryType: null,
         dreamSubtype: null,
-        language: null,
         categoryId: null,
         symbolId: null,
         emotionId: null,
@@ -558,7 +537,7 @@ export class EntryListComponent extends BaseComponent implements OnInit {
   }
 
   #setupCombinedFilters(): void {
-    const { entryType, dreamSubtype, language, categoryId, symbolId, emotionId, tagId, startDate, endDate } =
+    const { entryType, dreamSubtype, categoryId, symbolId, emotionId, tagId, startDate, endDate } =
       this.entryFilterFg.controls;
 
     entryType.valueChanges.pipe(takeUntilDestroyed(this.#destroyRef)).subscribe((selectedType) => {
@@ -582,7 +561,6 @@ export class EntryListComponent extends BaseComponent implements OnInit {
 
     merge(
       dreamSubtype.valueChanges,
-      language.valueChanges,
       symbolId.valueChanges,
       emotionId.valueChanges,
       tagId.valueChanges,
@@ -610,7 +588,6 @@ export class EntryListComponent extends BaseComponent implements OnInit {
       query: trimmedQuery,
       entryType: raw.entryType ?? undefined,
       dreamSubtype: raw.entryType === "REFLECTION" ? undefined : (raw.dreamSubtype ?? undefined),
-      language: raw.language ?? undefined,
       categoryId: raw.categoryId ?? undefined,
       symbolId: raw.symbolId ?? undefined,
       emotionId: raw.emotionId ?? undefined,

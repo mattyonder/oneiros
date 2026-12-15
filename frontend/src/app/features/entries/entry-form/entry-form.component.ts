@@ -5,7 +5,6 @@ import { ReactiveFormsModule, Validators } from "@angular/forms";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { finalize, forkJoin } from "rxjs";
-import { LanguageService } from "../../../core/i18n/language.service";
 import { BaseComponent } from "../../../shared/base.component";
 import { ModalContentComponent } from "../../../shared/components/modal-content/modal-content.component";
 import { PageRequest } from "../../../shared/models/page-dto";
@@ -24,7 +23,7 @@ import { ITagDto } from "../../taxonomy/tags/models/tag-dto";
 import { TagFormComponent } from "../../taxonomy/tags/tag-form/tag-form.component";
 import { TagService } from "../../taxonomy/tags/tag.service";
 import { EntryService } from "../entry.service";
-import { CLARITY_LEVELS, DREAM_SUBTYPES, EntryLanguage, EntryType, IEntryDto } from "../models/entry-dto";
+import { CLARITY_LEVELS, DREAM_SUBTYPES, EntryType, IEntryDto } from "../models/entry-dto";
 import { IEntryForm } from "../models/entry-form";
 
 type InlineModalType = "category" | "symbol" | "emotion" | "tag";
@@ -116,7 +115,7 @@ type InlineModalType = "category" | "symbol" | "emotion" | "tag";
               </div>
             </div>
 
-            <div class="flex flex-col gap-1.5">
+            <div class="flex flex-col gap-1.5 sm:col-span-2">
               <label class="text-sm font-medium text-slate-200" for="entry-occurred-at">
                 {{ "entry.occurredAt" | transloco }}
               </label>
@@ -132,19 +131,6 @@ type InlineModalType = "category" | "symbol" | "emotion" | "tag";
               @if (errorHandler.showErrorMessageForKey(entryFg, "occurredAt"); as occurredAtError) {
                 <span class="text-xs text-rose-400" role="alert">{{ occurredAtError }}</span>
               }
-            </div>
-
-            <div class="flex flex-col gap-1.5">
-              <label class="text-sm font-medium text-slate-200" for="entry-language">
-                {{ "entry.language" | transloco }}
-              </label>
-              <select
-                id="entry-language"
-                formControlName="language"
-                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option value="PT">{{ "entry.languages.PT" | transloco }}</option>
-                <option value="EN">{{ "entry.languages.EN" | transloco }}</option>
-              </select>
             </div>
 
             @if (isDream()) {
@@ -445,7 +431,6 @@ export class EntryFormComponent extends BaseComponent implements OnInit {
   readonly #symbolService = inject(SymbolService);
   readonly #emotionService = inject(EmotionService);
   readonly #tagService = inject(TagService);
-  readonly #languageService = inject(LanguageService);
   readonly #transloco = inject(TranslocoService);
   readonly #route = inject(ActivatedRoute);
   readonly #destroyRef = inject(DestroyRef);
@@ -455,7 +440,6 @@ export class EntryFormComponent extends BaseComponent implements OnInit {
     entryType: this.fb.control("DREAM", Validators.required),
     dreamSubtype: this.fb.control(null),
     clarityLevel: this.fb.control(null, [Validators.min(1), Validators.max(5)]),
-    language: this.fb.control(this.#defaultEntryLanguage(), Validators.required),
     occurredAt: this.fb.control(this.#todayIsoDate(), Validators.required),
     rawNarrative: this.fb.control(null, CustomValidators.notBlank),
     freeAssociations: this.fb.control(null),
@@ -561,7 +545,6 @@ export class EntryFormComponent extends BaseComponent implements OnInit {
       entryType: raw.entryType,
       dreamSubtype: isDreamEntry ? raw.dreamSubtype : null,
       clarityLevel: isDreamEntry ? raw.clarityLevel : null,
-      language: raw.language,
       occurredAt: raw.occurredAt,
       rawNarrative: raw.rawNarrative.trim(),
       freeAssociations: raw.freeAssociations?.trim() ? raw.freeAssociations.trim() : null,
@@ -661,7 +644,6 @@ export class EntryFormComponent extends BaseComponent implements OnInit {
       entryType: entry.entryType,
       dreamSubtype: entry.dreamSubtype,
       clarityLevel: entry.clarityLevel,
-      language: entry.language,
       occurredAt: entry.occurredAt,
       rawNarrative: entry.rawNarrative,
       freeAssociations: entry.freeAssociations,
@@ -681,10 +663,6 @@ export class EntryFormComponent extends BaseComponent implements OnInit {
     const filtered = items.filter((existing) => existing.id !== item.id);
 
     return [...filtered, item].sort((a, b) => a.name.localeCompare(b.name));
-  }
-
-  #defaultEntryLanguage(): EntryLanguage {
-    return this.#languageService.currentLanguage() === "en-US" ? "EN" : "PT";
   }
 
   #todayIsoDate(): string {

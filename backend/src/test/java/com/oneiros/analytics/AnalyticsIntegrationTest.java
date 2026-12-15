@@ -61,7 +61,6 @@ class AnalyticsIntegrationTest {
                   "entryType": "DREAM",
                   "dreamSubtype": "LUCID",
                   "clarityLevel": 5,
-                  "language": "PT",
                   "occurredAt": "2026-11-10",
                   "rawNarrative": "Oceano calmo ao amanhecer.",
                   "symbolIds": ["%s"],
@@ -76,7 +75,6 @@ class AnalyticsIntegrationTest {
                   "entryType": "DREAM",
                   "dreamSubtype": "RECURRENT",
                   "clarityLevel": 4,
-                  "language": "PT",
                   "occurredAt": "2026-12-10",
                   "rawNarrative": "Retorno ao mesmo oceano.",
                   "symbolIds": ["%s"],
@@ -88,7 +86,6 @@ class AnalyticsIntegrationTest {
                 {
                   "title": "Reflexão de dezembro",
                   "entryType": "REFLECTION",
-                  "language": "PT",
                   "occurredAt": "2026-12-12",
                   "rawNarrative": "Anotação descritiva sobre o mês.",
                   "tagIds": ["%s"]

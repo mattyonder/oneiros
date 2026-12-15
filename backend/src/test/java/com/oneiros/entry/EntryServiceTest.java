@@ -82,7 +82,6 @@ class EntryServiceTest {
                 EntryType.DREAM,
                 DreamSubtype.LUCID,
                 4,
-                null,
                 occurredAt,
                 "  Subia uma escada sem fim até um terraço aberto.  ",
                 "  Lembra o prédio antigo onde estudei.  ",
@@ -104,7 +103,6 @@ class EntryServiceTest {
                     .entryType(entity.getEntryType())
                     .dreamSubtype(entity.getDreamSubtype())
                     .clarityLevel(entity.getClarityLevel())
-                    .language(entity.getLanguage())
                     .occurredAt(entity.getOccurredAt())
                     .rawNarrative(entity.getRawNarrative())
                     .freeAssociations(entity.getFreeAssociations())
@@ -119,7 +117,6 @@ class EntryServiceTest {
         verify(entryRepository).saveAndFlush(captor.capture());
 
         assertThat(captor.getValue().getUserId()).isEqualTo(userId);
-        assertThat(captor.getValue().getLanguage()).isEqualTo(EntryLanguage.PT);
         assertThat(captor.getValue().getRawNarrative()).isEqualTo("Subia uma escada sem fim até um terraço aberto.");
         assertThat(captor.getValue().getFreeAssociations()).isEqualTo("Lembra o prédio antigo onde estudei.");
 
@@ -149,7 +146,6 @@ class EntryServiceTest {
                 EntryType.REFLECTION,
                 null,
                 null,
-                EntryLanguage.EN,
                 occurredAt,
                 "Raw descriptive reflection.",
                 null,
@@ -167,7 +163,6 @@ class EntryServiceTest {
                     .entryType(entity.getEntryType())
                     .dreamSubtype(entity.getDreamSubtype())
                     .clarityLevel(entity.getClarityLevel())
-                    .language(entity.getLanguage())
                     .occurredAt(entity.getOccurredAt())
                     .rawNarrative(entity.getRawNarrative())
                     .freeAssociations(entity.getFreeAssociations())
@@ -181,7 +176,6 @@ class EntryServiceTest {
         assertThat(response.entryType()).isEqualTo(EntryType.REFLECTION);
         assertThat(response.dreamSubtype()).isNull();
         assertThat(response.clarityLevel()).isNull();
-        assertThat(response.language()).isEqualTo(EntryLanguage.EN);
         assertThat(response.freeAssociations()).isNull();
         assertThat(response.symbols()).isEmpty();
         assertThat(response.emotions()).isEmpty();
@@ -196,7 +190,6 @@ class EntryServiceTest {
                 EntryType.REFLECTION,
                 DreamSubtype.RECURRENT,
                 null,
-                EntryLanguage.PT,
                 LocalDate.of(2026, 12, 11),
                 "Texto bruto",
                 null,
@@ -221,7 +214,6 @@ class EntryServiceTest {
                 EntryType.REFLECTION,
                 null,
                 3,
-                EntryLanguage.PT,
                 LocalDate.of(2026, 12, 11),
                 "Texto bruto",
                 null,
@@ -246,7 +238,6 @@ class EntryServiceTest {
                 EntryType.DREAM,
                 DreamSubtype.COMMON,
                 6,
-                EntryLanguage.PT,
                 LocalDate.of(2026, 12, 11),
                 "Relato",
                 null,
@@ -272,7 +263,6 @@ class EntryServiceTest {
                 EntryType.DREAM,
                 DreamSubtype.COMMON,
                 3,
-                EntryLanguage.PT,
                 LocalDate.of(2026, 12, 11),
                 "Relato",
                 null,
@@ -298,7 +288,6 @@ class EntryServiceTest {
                 EntryType.DREAM,
                 DreamSubtype.NIGHTMARE,
                 5,
-                EntryLanguage.PT,
                 LocalDate.of(2026, 12, 11),
                 "Relato",
                 null,
@@ -324,7 +313,6 @@ class EntryServiceTest {
                 EntryType.REFLECTION,
                 null,
                 null,
-                EntryLanguage.PT,
                 LocalDate.of(2026, 12, 11),
                 "Relato",
                 null,
@@ -360,7 +348,6 @@ class EntryServiceTest {
                 .entryType(EntryType.DREAM)
                 .dreamSubtype(DreamSubtype.RECURRENT)
                 .clarityLevel(5)
-                .language(EntryLanguage.PT)
                 .occurredAt(LocalDate.of(2026, 12, 12))
                 .rawNarrative("Ondas silenciosas.")
                 .freeAssociations("Sensação de pausa.")
@@ -377,7 +364,6 @@ class EntryServiceTest {
                 "  ondas silenciosas  ",
                 EntryType.DREAM,
                 DreamSubtype.RECURRENT,
-                EntryLanguage.PT,
                 symbolId,
                 categoryId,
                 emotionId,
@@ -426,7 +412,7 @@ class EntryServiceTest {
     @Test
     void deveNormalizarTermoEmBrancoEAplicarOrdenacaoDecrescentePadraoNaBusca() {
         UUID userId = UUID.randomUUID();
-        EntryFilter filter = new EntryFilter("   ", null, null, null, null, null, null, null, null, null);
+        EntryFilter filter = new EntryFilter("   ", null, null, null, null, null, null, null, null);
         Pageable expectedPageable = PageRequest.of(
                 0,
                 20,
@@ -451,7 +437,7 @@ class EntryServiceTest {
     void deveIsolarBuscaEstritamentePorUserIdEntreContasDiferentes() {
         UUID userA = UUID.randomUUID();
         UUID userB = UUID.randomUUID();
-        EntryFilter filter = new EntryFilter("ocean", EntryType.DREAM, null, EntryLanguage.EN, null, null, null, null, null, null);
+        EntryFilter filter = new EntryFilter("ocean", EntryType.DREAM, null, null, null, null, null, null, null);
         Pageable requestPageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "occurredAt"));
         Pageable expectedPageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "occurred_at", "created_at"));
 
@@ -460,7 +446,6 @@ class EntryServiceTest {
                 .userId(userA)
                 .title("Ocean crossing")
                 .entryType(EntryType.DREAM)
-                .language(EntryLanguage.EN)
                 .occurredAt(LocalDate.of(2026, 12, 10))
                 .rawNarrative("Crossing a dark ocean.")
                 .build();
@@ -489,7 +474,6 @@ class EntryServiceTest {
     void deveRejeitarIntervaloDeDatasInvalidoNaBusca() {
         UUID userId = UUID.randomUUID();
         EntryFilter filter = new EntryFilter(
-                null,
                 null,
                 null,
                 null,
@@ -548,7 +532,6 @@ class EntryServiceTest {
                 .entryType(EntryType.DREAM)
                 .dreamSubtype(DreamSubtype.FRAGMENT)
                 .clarityLevel(2)
-                .language(EntryLanguage.PT)
                 .occurredAt(occurredAt)
                 .rawNarrative("Relato inicial")
                 .freeAssociations(null)
@@ -563,7 +546,6 @@ class EntryServiceTest {
                 .entryType(EntryType.REFLECTION)
                 .dreamSubtype(null)
                 .clarityLevel(null)
-                .language(EntryLanguage.PT)
                 .occurredAt(occurredAt)
                 .rawNarrative("Relato revisado")
                 .freeAssociations("Associação livre posterior")
@@ -578,7 +560,6 @@ class EntryServiceTest {
                 EntryType.REFLECTION,
                 null,
                 null,
-                EntryLanguage.PT,
                 occurredAt,
                 "  Relato revisado  ",
                 "  Associação livre posterior  ",
@@ -598,7 +579,6 @@ class EntryServiceTest {
                 "REFLECTION",
                 null,
                 null,
-                "PT",
                 occurredAt,
                 "Relato revisado",
                 "Associação livre posterior"
@@ -628,7 +608,6 @@ class EntryServiceTest {
                 EntryType.REFLECTION,
                 null,
                 null,
-                EntryLanguage.PT,
                 LocalDate.of(2026, 12, 13),
                 "Texto",
                 null,
@@ -643,7 +622,7 @@ class EntryServiceTest {
                 .isInstanceOf(EntryNotFoundException.class);
 
         verify(entryRepository, never()).updateByIdAndUserId(
-                any(), any(), any(), any(), any(), any(), any(), any(), any(), any()
+                any(), any(), any(), any(), any(), any(), any(), any(), any()
         );
     }
 
@@ -660,7 +639,6 @@ class EntryServiceTest {
                 .entryType(EntryType.DREAM)
                 .dreamSubtype(DreamSubtype.COMMON)
                 .clarityLevel(4)
-                .language(EntryLanguage.PT)
                 .occurredAt(occurredAt)
                 .rawNarrative("Relato bruto intocado.")
                 .freeAssociations(null)
@@ -673,7 +651,6 @@ class EntryServiceTest {
                 .entryType(EntryType.DREAM)
                 .dreamSubtype(DreamSubtype.COMMON)
                 .clarityLevel(4)
-                .language(EntryLanguage.PT)
                 .occurredAt(occurredAt)
                 .rawNarrative("Relato bruto intocado.")
                 .freeAssociations("Notas adicionadas posteriormente.")

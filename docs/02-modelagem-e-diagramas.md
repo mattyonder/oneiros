@@ -4,7 +4,7 @@
 
 - **Isolamento por Usuário:** Todas as entidades principais como `entries`, `symbol_categories`, `symbols`, `emotions` e `tags` carregam a chave estrangeira `user_id` com índices compostos únicos, garantindo que cada pessoa construa sua própria taxonomia sem colisão de nomes nem vazamento de dados.
 - **Integridade do Relato vs. Associação Livre:** Na tabela `entries`, os campos `raw_narrative` destinado ao relato descritivo e `free_associations` referente a notas posteriores ficam separados fisicamente, preservando o texto original do sonho intacto.
-- **Busca Textual Indexada Bilíngue:** A coluna `search_vector` do tipo `tsvector` é mantida no PostgreSQL 19 aplicando o dicionário correspondente ao campo `language` que assume `PT` ou `EN` com suporte do índice GIN.
+- **Busca Textual Indexada Agnóstica de Idioma:** A coluna `search_vector` do tipo `tsvector` é mantida no PostgreSQL 19 aplicando o dicionário `simple` sobre `title`, `raw_narrative` e `free_associations` com suporte do índice GIN.
 - **Base para o Grafo de Coocorrência:** As tabelas associativas `entry_symbols`, `entry_emotions` e `entry_tags` possuem chaves primárias compostas, permitindo calcular arestas e pesos de coocorrência diretamente via SQL agregado.
 - **Uso de Lombok e Queries Nativas nos Repositórios:** As entidades de domínio são escritas com anotações do Lombok para reduzir boilerplate (e Java records ou classes com Lombok para DTOs), enquanto os repositórios Spring Data JPA optam por consultas SQL nativas (`@Query` com `nativeQuery = true`) para controle direto das operações no PostgreSQL 19.
 
@@ -24,11 +24,6 @@ Enum dream_subtype {
   FRAGMENT
 }
 
-Enum entry_language {
-  PT
-  EN
-}
-
 Table users {
   id uuid [pk]
   name varchar(120) [not null]
@@ -46,11 +41,10 @@ Table entries {
   entry_type entry_type [not null]
   dream_subtype dream_subtype [note: 'Preenchido apenas quando entry_type for DREAM']
   clarity_level smallint [note: 'Escala de 1 a 5 para sonhos']
-  language entry_language [not null, default: 'PT', note: 'Define o dicionario usado no Full Text Search']
   occurred_at date [not null]
   raw_narrative text [not null, note: 'Relato descritivo bruto sem edicoes interpretativas']
   free_associations text [note: 'Notas e associacoes livres posteriores do autor']
-  search_vector tsvector [note: 'Vetor indexado via GIN para Full Text Search em portugues ou ingles']
+  search_vector tsvector [note: 'Vetor indexado via GIN para Full Text Search com dicionario simple agnostico de idioma']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
 
@@ -143,7 +137,7 @@ Table entry_tags {
 ## 3. Detalhamento das Tabelas e Índices
 
 - **users:** Armazena credenciais incluindo id UUID, nome, endereço de correio eletrônico único, hash BCrypt da senha, idioma preferido e timestamps de controle.
-- **entries:** Núcleo de sonhos e reflexões contendo metadados de classificação como `entry_type`, `dream_subtype`, `clarity_level`, `language` e `occurred_at`, campos textuais separados como `raw_narrative` e `free_associations`, coluna `search_vector` indexada com GIN e o índice composto com base em `user_id` e `occurred_at`.
+- **entries:** Núcleo de sonhos e reflexões contendo metadados de classificação como `entry_type`, `dream_subtype`, `clarity_level` e `occurred_at`, campos textuais separados como `raw_narrative` e `free_associations`, coluna `search_vector` indexada com GIN usando o dicionário `simple` agnóstico de idioma e o índice composto com base em `user_id` e `occurred_at`.
 - **symbol_categories:** Categorias personalizadas de símbolos por usuário com unicidade garantida pela chave composta formada por `user_id` e `name`.
 - **symbols:** Catálogo individual de símbolos vinculados a uma categoria específica e com anotações pessoais livres.
 - **emotions:** Estados emocionais com identificador visual em notação hexadecimal registrado em `color_hex`.
@@ -173,7 +167,6 @@ classDiagram
         -EntryType entryType
         -DreamSubtype dreamSubtype
         -Integer clarityLevel
-        -EntryLanguage language
         -LocalDate occurredAt
         -String rawNarrative
         -String freeAssociations
@@ -199,12 +192,6 @@ classDiagram
         LUCID
         NIGHTMARE
         FRAGMENT
-    }
-
-    class EntryLanguage {
-        <<enumeration>>
-        PT
-        EN
     }
 
     class SymbolCategory {
@@ -261,7 +248,6 @@ classDiagram
 
     Entry "*" --> "1" EntryType : classified as
     Entry "*" --> "0..1" DreamSubtype : categorized by
-    Entry "*" --> "1" EntryLanguage : written in
     Symbol "*" --> "1" SymbolCategory : belongs to
 
     Entry "*" o-- "*" Symbol : links

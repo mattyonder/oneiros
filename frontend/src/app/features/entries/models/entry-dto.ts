@@ -1,6 +1,5 @@
 export type EntryType = "DREAM" | "REFLECTION";
 export type DreamSubtype = "COMMON" | "RECURRENT" | "LUCID" | "NIGHTMARE" | "FRAGMENT";
-export type EntryLanguage = "PT" | "EN";
 
 export const DREAM_SUBTYPES: readonly DreamSubtype[] = ["COMMON", "RECURRENT", "LUCID", "NIGHTMARE", "FRAGMENT"];
 export const CLARITY_LEVELS: readonly number[] = [1, 2, 3, 4, 5];
@@ -29,7 +28,6 @@ export interface IEntryDto {
   entryType: EntryType;
   dreamSubtype: DreamSubtype | null;
   clarityLevel: number | null;
-  language: EntryLanguage;
   occurredAt: string;
   rawNarrative: string;
   freeAssociations: string | null;

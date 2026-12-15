@@ -120,7 +120,6 @@ class EntryWebMvcTest {
                 EntryType.DREAM,
                 DreamSubtype.LUCID,
                 5,
-                EntryLanguage.PT,
                 LocalDate.of(2026, 12, 12),
                 "Atravessava uma ponte suspensa sobre a neblina.",
                 "Lembra uma decisão recente.",
@@ -162,7 +161,6 @@ class EntryWebMvcTest {
                                   "entryType": "DREAM",
                                   "dreamSubtype": "LUCID",
                                   "clarityLevel": 5,
-                                  "language": "PT",
                                   "occurredAt": "2026-12-12",
                                   "rawNarrative": "Atravessava uma ponte suspensa sobre a neblina.",
                                   "freeAssociations": "Lembra uma decisão recente."
@@ -196,7 +194,6 @@ class EntryWebMvcTest {
                                   "entryType": "DREAM",
                                   "dreamSubtype": "LUCID",
                                   "clarityLevel": 5,
-                                  "language": "PT",
                                   "occurredAt": "2026-12-12",
                                   "rawNarrative": "Atravessava uma ponte suspensa sobre a neblina.",
                                   "freeAssociations": "Lembra uma decisão recente."
@@ -284,7 +281,6 @@ class EntryWebMvcTest {
                 "oceano",
                 EntryType.DREAM,
                 DreamSubtype.LUCID,
-                EntryLanguage.PT,
                 symbolId,
                 categoryId,
                 emotionId,
@@ -302,7 +298,6 @@ class EntryWebMvcTest {
                         .param("query", "oceano")
                         .param("entryType", "DREAM")
                         .param("dreamSubtype", "LUCID")
-                        .param("language", "PT")
                         .param("symbolId", symbolId.toString())
                         .param("categoryId", categoryId.toString())
                         .param("emotionId", emotionId.toString())

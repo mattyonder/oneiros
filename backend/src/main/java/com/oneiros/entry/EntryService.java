@@ -121,15 +121,12 @@ public class EntryService {
         List<Emotion> emotions = validateAndFetchEmotions(userId, uniqueEmotionIds);
         List<Tag> tags = validateAndFetchTags(userId, uniqueTagIds);
 
-        EntryLanguage language = request.language() != null ? request.language() : EntryLanguage.PT;
-
         Entry entry = Entry.builder()
                 .userId(userId)
                 .title(request.title().trim())
                 .entryType(request.entryType())
                 .dreamSubtype(request.dreamSubtype())
                 .clarityLevel(request.clarityLevel())
-                .language(language)
                 .occurredAt(request.occurredAt())
                 .rawNarrative(request.rawNarrative().trim())
                 .freeAssociations(normalizeOptionalText(request.freeAssociations()))
@@ -156,7 +153,6 @@ public class EntryService {
         List<Emotion> emotions = validateAndFetchEmotions(userId, uniqueEmotionIds);
         List<Tag> tags = validateAndFetchTags(userId, uniqueTagIds);
 
-        EntryLanguage language = request.language() != null ? request.language() : EntryLanguage.PT;
         String normalizedTitle = request.title().trim();
         String normalizedRawNarrative = request.rawNarrative().trim();
         String normalizedFreeAssociations = normalizeOptionalText(request.freeAssociations());
@@ -166,7 +162,6 @@ public class EntryService {
                 request.entryType(),
                 request.dreamSubtype(),
                 request.clarityLevel(),
-                language,
                 request.occurredAt(),
                 normalizedRawNarrative,
                 normalizedFreeAssociations
@@ -179,7 +174,6 @@ public class EntryService {
                 existingEntry.getEntryType().name(),
                 existingEntry.getDreamSubtype() != null ? existingEntry.getDreamSubtype().name() : null,
                 existingEntry.getClarityLevel(),
-                existingEntry.getLanguage().name(),
                 existingEntry.getOccurredAt(),
                 existingEntry.getRawNarrative(),
                 existingEntry.getFreeAssociations()

@@ -54,11 +54,6 @@ public class Entry {
     @Column(name = "clarity_level")
     private Integer clarityLevel;
 
-    @Builder.Default
-    @Enumerated(EnumType.STRING)
-    @Column(name = "language", nullable = false, length = 2)
-    private EntryLanguage language = EntryLanguage.PT;
-
     @Column(name = "occurred_at", nullable = false)
     private LocalDate occurredAt;
 
@@ -77,9 +72,6 @@ public class Entry {
     @PrePersist
     void onPrePersist() {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
-        if (this.language == null) {
-            this.language = EntryLanguage.PT;
-        }
         this.createdAt = now;
         this.updatedAt = now;
     }
@@ -94,7 +86,6 @@ public class Entry {
             EntryType entryType,
             DreamSubtype dreamSubtype,
             Integer clarityLevel,
-            EntryLanguage language,
             LocalDate occurredAt,
             String rawNarrative,
             String freeAssociations
@@ -103,7 +94,6 @@ public class Entry {
         this.entryType = entryType;
         this.dreamSubtype = dreamSubtype;
         this.clarityLevel = clarityLevel;
-        this.language = language;
         this.occurredAt = occurredAt;
         this.rawNarrative = rawNarrative;
         this.freeAssociations = freeAssociations;

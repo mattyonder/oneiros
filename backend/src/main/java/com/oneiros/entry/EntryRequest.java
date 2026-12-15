@@ -23,8 +23,6 @@ public record EntryRequest(
         @Max(value = 5, message = "{validation.entry.clarityLevel.range}")
         Integer clarityLevel,
 
-        EntryLanguage language,
-
         @NotNull(message = "{validation.entry.occurredAt.notNull}")
         LocalDate occurredAt,
 

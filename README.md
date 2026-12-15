@@ -23,7 +23,7 @@ Diferente de aplicativos que oferecem significados pré-prontos ou interpretaç�
 | --- | --- |
 | **Frontend** | Angular 22 (Standalone Components, Signals e detecção de mudanças Zoneless), TypeScript, Tailwind CSS 4, `@jsverse/transloco` (`pt-BR` e `en-US`), Cytoscape.js e Vitest |
 | **Backend** | Java 25 LTS com Lombok, Spring Boot 4.2 (Spring Framework 7), Spring Security (autenticação stateless JWT), Spring Data JPA com queries SQL nativas (`nativeQuery = true`), Flyway, JUnit 5 e Mockito |
-| **Banco de Dados e Infraestrutura** | PostgreSQL 19 (Full Text Search bilíngue com `tsvector` nos dicionários `portuguese` e `english` + índice `GIN`), Docker e Docker Compose |
+| **Banco de Dados e Infraestrutura** | PostgreSQL 19 (Full Text Search agnóstico de idioma com `tsvector` no dicionário `simple` + índice `GIN`), Docker e Docker Compose |
 
 #### Estrutura do Repositório
 
@@ -40,7 +40,7 @@ Oneiros/
 
 - **Autenticação e Perfil:** `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/users/me`, `PATCH /api/users/me`
 - **Taxonomia Pessoal:** `/api/symbol-categories`, `/api/symbols`, `/api/emotions`, `/api/tags` (CRUD completo com paginação e filtros)
-- **Entradas (Sonhos e Reflexões):** `GET /api/entries` (busca textual bilíngue + filtros combinados + paginação cronológica), `GET /api/entries/{id}`, `POST /api/entries`, `PUT /api/entries/{id}`, `PATCH /api/entries/{id}/free-associations`, `DELETE /api/entries/{id}`
+- **Entradas (Sonhos e Reflexões):** `GET /api/entries` (busca textual agnóstica de idioma com dicionário `simple` + filtros combinados + paginação cronológica), `GET /api/entries/{id}`, `POST /api/entries`, `PUT /api/entries/{id}`, `PATCH /api/entries/{id}/free-associations`, `DELETE /api/entries/{id}`
 - **Cartografia Analítica:** `GET /api/analytics/summary` (indicadores quantitativos, rankings e evolução temporal) e `GET /api/analytics/graph` (nós e arestas de coocorrência calculados via SQL nativo no PostgreSQL 19)
 
 ### Variáveis de Ambiente
@@ -124,7 +124,7 @@ Acesse a aplicação em `http://localhost:4200`.
 - Autenticação stateless com Spring Security e JWT (armazenamento inicial em `localStorage` no ciclo do MVP)
 - Registro, edição, leitura detalhada e exclusão de Sonhos (`dreamSubtype` e `clarityLevel` de 1 a 5) e Reflexões com separação física e visual entre relato bruto e associações livres
 - Cadastro completo de taxonomia própria (categorias de símbolos, símbolos com notas pessoais livres, emoções com cor hexadecimal e tags temáticas) com criação rápida inline durante o registro de entradas
-- Linha do tempo paginada com busca textual bilíngue (PT/EN) via Full Text Search do PostgreSQL 19 combinada com filtros múltiplos
+- Linha do tempo paginada com busca textual agnóstica de idioma via Full Text Search do PostgreSQL 19 (dicionário `simple`) combinada com filtros múltiplos
 - Painel analítico quantitativo, rankings de recorrência, evolução temporal e grafo interativo de coocorrência em Cytoscape.js
 - Alternância dinâmica de idioma entre Português (`pt-BR`) e Inglês (`en-US`) sem recarregar a página, com sincronização no perfil autenticado
 
@@ -163,7 +163,7 @@ Unlike applications that provide preset meanings or automated interpretations, *
 | --- | --- |
 | **Frontend** | Angular 22 (Standalone Components, Signals, and Zoneless change detection), TypeScript, Tailwind CSS 4, `@jsverse/transloco` (`pt-BR` and `en-US`), Cytoscape.js, and Vitest |
 | **Backend** | Java 25 LTS with Lombok, Spring Boot 4.2 (Spring Framework 7), Spring Security (stateless JWT auth), Spring Data JPA with native SQL queries (`nativeQuery = true`), Flyway, JUnit 5, and Mockito |
-| **Database & Infrastructure** | PostgreSQL 19 (bilingual Full Text Search using `tsvector` with `portuguese` and `english` dictionaries + `GIN` index), Docker, and Docker Compose |
+| **Database & Infrastructure** | PostgreSQL 19 (language-agnostic Full Text Search using `tsvector` with the `simple` dictionary + `GIN` index), Docker, and Docker Compose |
 
 #### Repository Layout
 
@@ -180,7 +180,7 @@ Oneiros/
 
 - **Authentication & Profile:** `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/users/me`, `PATCH /api/users/me`
 - **Personal Taxonomy:** `/api/symbol-categories`, `/api/symbols`, `/api/emotions`, `/api/tags` (full CRUD with pagination and filtering)
-- **Entries (Dreams & Reflections):** `GET /api/entries` (bilingual full-text search + combined filters + chronological pagination), `GET /api/entries/{id}`, `POST /api/entries`, `PUT /api/entries/{id}`, `PATCH /api/entries/{id}/free-associations`, `DELETE /api/entries/{id}`
+- **Entries (Dreams & Reflections):** `GET /api/entries` (language-agnostic full-text search using the `simple` dictionary + combined filters + chronological pagination), `GET /api/entries/{id}`, `POST /api/entries`, `PUT /api/entries/{id}`, `PATCH /api/entries/{id}/free-associations`, `DELETE /api/entries/{id}`
 - **Analytical Cartography:** `GET /api/analytics/summary` (quantitative indicators, rankings, and temporal evolution) and `GET /api/analytics/graph` (co-occurrence nodes and weighted edges computed via native SQL in PostgreSQL 19)
 
 ### Environment Variables
@@ -264,7 +264,7 @@ Open `http://localhost:4200` in your browser.
 - Stateless authentication with Spring Security and JWT (initial `localStorage` storage during the MVP cycle)
 - Creation, editing, focused reading view, and deletion of Dreams (`dreamSubtype` and `clarityLevel` from 1 to 5) and Reflections with physical and visual separation between raw narrative and free associations
 - Complete management of personal taxonomy (symbol categories, symbols with free personal notes, emotions with hexadecimal colors, and thematic tags) plus inline creation while writing entries
-- Chronological paginated timeline with bilingual Full Text Search (PT/EN) in PostgreSQL 19 combined with multi-criteria filters
+- Chronological paginated timeline with language-agnostic Full Text Search in PostgreSQL 19 (`simple` dictionary) combined with multi-criteria filters
 - Quantitative analytics dashboard, recurrence rankings, temporal evolution, and interactive co-occurrence graph powered by Cytoscape.js
 - Dynamic language switching between Portuguese (`pt-BR`) and English (`en-US`) without page reload, synced with the authenticated profile
 

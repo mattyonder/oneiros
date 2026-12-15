@@ -8,7 +8,6 @@ public record EntryFilter(
         String query,
         EntryType entryType,
         DreamSubtype dreamSubtype,
-        EntryLanguage language,
         UUID symbolId,
         UUID categoryId,
         UUID emotionId,
@@ -20,7 +19,7 @@ public record EntryFilter(
 ) {
 
     public static EntryFilter empty() {
-        return new EntryFilter(null, null, null, null, null, null, null, null, null, null);
+        return new EntryFilter(null, null, null, null, null, null, null, null, null);
     }
 
     public EntryFilter normalized() {
@@ -29,7 +28,6 @@ public record EntryFilter(
                 normalizedQuery,
                 entryType,
                 dreamSubtype,
-                language,
                 symbolId,
                 categoryId,
                 emotionId,

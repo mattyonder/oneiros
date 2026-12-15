@@ -67,10 +67,6 @@ import { CLARITY_LEVELS, IEntryDto } from "../models/entry-dto";
                 {{ "entry.subtypes." + currentEntry.dreamSubtype | transloco }}
               </span>
             }
-
-            <span class="rounded-md border border-slate-800 bg-slate-950 px-2.5 py-0.5 text-slate-400">
-              {{ "entry.languages." + currentEntry.language | transloco }}
-            </span>
           </div>
 
           <h1 class="break-words text-2xl font-semibold tracking-tight text-slate-100">

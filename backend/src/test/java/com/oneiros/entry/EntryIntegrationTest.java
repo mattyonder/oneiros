@@ -83,7 +83,6 @@ class EntryIntegrationTest {
                                   "entryType": "DREAM",
                                   "dreamSubtype": "LUCID",
                                   "clarityLevel": 4,
-                                  "language": "PT",
                                   "occurredAt": "2026-12-12",
                                   "rawNarrative": "Caminhava pela margem de um rio silencioso.",
                                   "freeAssociations": "Associação inicial",
@@ -145,7 +144,6 @@ class EntryIntegrationTest {
                                 {
                                   "title": "Reflexão sobre o rio",
                                   "entryType": "REFLECTION",
-                                  "language": "PT",
                                   "occurredAt": "2026-12-12",
                                   "rawNarrative": "Reflexão descritiva.",
                                   "freeAssociations": "Nova nota.",
@@ -170,7 +168,7 @@ class EntryIntegrationTest {
     }
 
     @Test
-    void deveExecutarBuscaTextualBilingueComFiltrosCombinadosPaginacaoEOrdenacao() throws Exception {
+    void deveExecutarBuscaTextualAgnosticaComFiltrosCombinadosPaginacaoEOrdenacao() throws Exception {
         String tokenA = registerAndExtractToken("Busca A", "busca.a.t08@oneiros.dev", "SenhaForte1");
         String tokenB = registerAndExtractToken("Busca B", "busca.b.t08@oneiros.dev", "SenhaForte1");
 
@@ -222,7 +220,6 @@ class EntryIntegrationTest {
                           "entryType": "DREAM",
                           "dreamSubtype": "LUCID",
                           "clarityLevel": 5,
-                          "language": "PT",
                           "occurredAt": "2026-12-10",
                           "rawNarrative": "Caminhava entre árvores altas sob neblina densa.",
                           "freeAssociations": "Sensação de amplitude.",
@@ -240,7 +237,6 @@ class EntryIntegrationTest {
                         {
                           "title": "Walking near the shore",
                           "entryType": "REFLECTION",
-                          "language": "EN",
                           "occurredAt": "2026-12-12",
                           "rawNarrative": "Reflecting on recurring walking images after waking up.",
                           "freeAssociations": "Calm morning notes."
@@ -257,7 +253,6 @@ class EntryIntegrationTest {
                           "entryType": "DREAM",
                           "dreamSubtype": "LUCID",
                           "clarityLevel": 4,
-                          "language": "PT",
                           "occurredAt": "2026-12-10",
                           "rawNarrative": "Caminhando em outra conta."
                         }
@@ -266,7 +261,7 @@ class EntryIntegrationTest {
 
         mockMvc.perform(get("/api/entries")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA)
-                        .param("query", "caminhar")
+                        .param("query", "floresta")
                         .param("entryType", "DREAM")
                         .param("dreamSubtype", "LUCID")
                         .param("symbolId", symbolId)
@@ -281,7 +276,7 @@ class EntryIntegrationTest {
 
         mockMvc.perform(get("/api/entries")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA)
-                        .param("query", "walked"))
+                        .param("query", "walking"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].title").value("Walking near the shore"));
@@ -306,7 +301,7 @@ class EntryIntegrationTest {
 
         mockMvc.perform(get("/api/entries")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenB)
-                        .param("query", "walked"))
+                        .param("query", "walking"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(0));
     }
