@@ -12,3 +12,16 @@ export interface IEntryFilter {
   startDate?: string;
   endDate?: string;
 }
+
+export interface IEntryFilterForm {
+  query: string | null;
+  entryType: EntryType | null;
+  dreamSubtype: DreamSubtype | null;
+  language: EntryLanguage | null;
+  categoryId: string | null;
+  symbolId: string | null;
+  emotionId: string | null;
+  tagId: string | null;
+  startDate: string | null;
+  endDate: string | null;
+}
