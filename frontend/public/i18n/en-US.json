@@ -271,5 +271,38 @@
   },
   "error": {
     "unexpected": "An unexpected error occurred. Please try again."
+  },
+  "ui": {
+    "clear": "Clear",
+    "close": "Close",
+    "today": "Today",
+    "apply": "Apply",
+    "selectOption": "Select an option",
+    "selectOptions": "Select items",
+    "searchOptions": "Search options...",
+    "noOptions": "No options found.",
+    "createOption": "Create \"{{value}}\"",
+    "removeItem": "Remove {{label}}",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "passwordStrength": {
+      "label": "Password strength",
+      "weak": "Weak",
+      "fair": "Fair",
+      "good": "Good",
+      "strong": "Strong"
+    },
+    "date": {
+      "placeholder": "mm/dd/yyyy",
+      "openCalendar": "Open calendar",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "previousYear": "Previous year",
+      "nextYear": "Next year",
+      "selectStart": "Start date",
+      "selectEnd": "End date",
+      "rangePlaceholder": "Select date range",
+      "invalidRange": "Start date cannot be after end date."
+    }
   }
 }

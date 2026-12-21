@@ -271,5 +271,38 @@
   },
   "error": {
     "unexpected": "Ocorreu um erro inesperado. Tente novamente."
+  },
+  "ui": {
+    "clear": "Limpar",
+    "close": "Fechar",
+    "today": "Hoje",
+    "apply": "Aplicar",
+    "selectOption": "Selecione uma opção",
+    "selectOptions": "Selecionar itens",
+    "searchOptions": "Buscar opções...",
+    "noOptions": "Nenhuma opção encontrada.",
+    "createOption": "Criar \"{{value}}\"",
+    "removeItem": "Remover {{label}}",
+    "showPassword": "Mostrar senha",
+    "hidePassword": "Ocultar senha",
+    "passwordStrength": {
+      "label": "Força da senha",
+      "weak": "Fraca",
+      "fair": "Regular",
+      "good": "Boa",
+      "strong": "Forte"
+    },
+    "date": {
+      "placeholder": "dd/mm/aaaa",
+      "openCalendar": "Abrir calendário",
+      "previousMonth": "Mês anterior",
+      "nextMonth": "Próximo mês",
+      "previousYear": "Ano anterior",
+      "nextYear": "Próximo ano",
+      "selectStart": "Data inicial",
+      "selectEnd": "Data final",
+      "rangePlaceholder": "Selecionar período",
+      "invalidRange": "A data inicial não pode ser posterior à data final."
+    }
   }
 }
