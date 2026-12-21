@@ -4,6 +4,7 @@ import { Router } from "@angular/router";
 import { Observable, tap } from "rxjs";
 import { API_CONFIG, AUTH_TOKEN_STORAGE_KEY, AUTH_USER_STORAGE_KEY } from "../config/api.config";
 import { LanguageService } from "../i18n/language.service";
+import { ThemeService } from "../theme/theme.service";
 import { IAuthResponseDto, IAuthUserDto, ILoginRequestDto, IRegisterRequestDto } from "./models/auth-dto";
 
 @Injectable({
@@ -14,6 +15,7 @@ export class AuthService {
   readonly #document = inject(DOCUMENT);
   readonly #apiConfig = inject(API_CONFIG);
   readonly #languageService = inject(LanguageService);
+  readonly #themeService = inject(ThemeService);
   readonly #router = inject(Router);
 
   #token = signal<string | null>(null);
@@ -69,6 +71,7 @@ export class AuthService {
     this.#token.set(response.token);
     this.#currentUser.set(response.user);
     this.#languageService.applyAuthenticatedLanguage(response.user.preferredLanguage);
+    this.#themeService.hydrateFromProfile(response.user.preferredTheme);
   }
 
   #isTokenExpired(token: string): boolean {

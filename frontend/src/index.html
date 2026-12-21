@@ -1,13 +1,45 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="nocturne">
   <head>
     <meta charset="utf-8" />
     <title>Oneiros</title>
     <base href="/" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0D0F19" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..700&display=swap"
+      rel="stylesheet" />
+    <script>
+      (function () {
+        var metaColors = { nocturne: "#0D0F19", liminar: "#0E0705", pergaminho: "#F5F1E9" };
+        var pref = "NOCTURNE";
+        try {
+          var stored = window.localStorage.getItem("oneiros.theme");
+          if (stored === "NOCTURNE" || stored === "LIMINAR" || stored === "PERGAMINHO" || stored === "AUTO") {
+            pref = stored;
+          }
+        } catch (e) {}
+        var resolved = "nocturne";
+        if (pref === "LIMINAR") {
+          resolved = "liminar";
+        } else if (pref === "PERGAMINHO") {
+          resolved = "pergaminho";
+        } else if (pref === "AUTO") {
+          var hour = new Date().getHours();
+          resolved = hour < 6 ? "liminar" : hour < 18 ? "pergaminho" : "nocturne";
+        }
+        document.documentElement.setAttribute("data-theme", resolved);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) {
+          meta.setAttribute("content", metaColors[resolved]);
+        }
+      })();
+    </script>
   </head>
-  <body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
+  <body class="min-h-screen bg-canvas text-primary font-sans antialiased oneiros-canvas-texture">
     <oneiros-root></oneiros-root>
   </body>
 </html>

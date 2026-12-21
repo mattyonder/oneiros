@@ -15,6 +15,7 @@ import { languageInterceptor } from "./core/i18n/language.interceptor";
 import { LanguageService } from "./core/i18n/language.service";
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from "./core/i18n/supported-language.type";
 import { TranslocoHttpLoader } from "./core/i18n/transloco-http.loader";
+import { ThemeService } from "./core/theme/theme.service";
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -32,5 +33,6 @@ export const appConfig: ApplicationConfig = {
       loader: TranslocoHttpLoader,
     }),
     provideAppInitializer(() => inject(LanguageService).init$()),
+    provideAppInitializer(() => inject(ThemeService).init$()),
   ],
 };

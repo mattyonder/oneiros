@@ -1,10 +1,12 @@
 import { SupportedLanguage } from "../../i18n/supported-language.type";
+import { ThemePreference } from "../../theme/theme.type";
 
 export interface IAuthUserDto {
   id: string;
   name: string;
   email: string;
   preferredLanguage: SupportedLanguage;
+  preferredTheme?: ThemePreference;
 }
 
 export interface IAuthResponseDto {

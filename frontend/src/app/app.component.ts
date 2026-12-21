@@ -17,8 +17,8 @@ interface INavItem {
   standalone: true,
   imports: [NgClass, RouterLink, RouterLinkActive, RouterOutlet, TranslocoPipe, LanguageSelectorComponent],
   template: `
-    <div class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
-      <header class="border-b border-slate-800/80 bg-slate-950/90">
+    <div class="min-h-screen flex flex-col bg-canvas text-primary oneiros-theme-transition">
+      <header class="border-b border-border-subtle/80 bg-surface/90 oneiros-theme-transition">
         <div class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-4">
           <div class="flex items-center gap-6 min-w-0">
             <a class="text-lg font-semibold tracking-tight text-slate-100" routerLink="/entries">

@@ -19,6 +19,15 @@
     "shortEn": "EN",
     "syncError": "Could not sync your preferred language with your account."
   },
+  "theme": {
+    "label": "Theme",
+    "ariaLabel": "Select visual theme",
+    "NOCTURNE": "Nocturne",
+    "LIMINAR": "Liminar",
+    "PERGAMINHO": "Parchment",
+    "AUTO": "Automatic",
+    "syncError": "Could not sync your preferred theme with your account."
+  },
   "common": {
     "save": "Save",
     "cancel": "Cancel",
