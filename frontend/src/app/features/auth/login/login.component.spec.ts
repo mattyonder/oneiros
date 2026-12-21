@@ -6,7 +6,8 @@ import { provideRouter, Router } from "@angular/router";
 import { provideTransloco, Translation, TranslocoLoader } from "@jsverse/transloco";
 import { Observable, of } from "rxjs";
 import { vi } from "vitest";
-import { API_CONFIG, AUTH_TOKEN_STORAGE_KEY } from "../../../core/config/api.config";
+import { AuthService } from "../../../core/auth/auth.service";
+import { API_CONFIG } from "../../../core/config/api.config";
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from "../../../core/i18n/supported-language.type";
 import { MessageService } from "../../../shared/services/message.service";
 import { LoginComponent } from "./login.component";
@@ -26,6 +27,18 @@ class LoginTranslocoLoader implements TranslocoLoader {
         goToRegister: "Cadastre-se",
         loginSuccess: "Sessão iniciada com sucesso.",
       },
+      theme: {
+        label: "Tema",
+        ariaLabel: "Selecionar tema",
+        NOCTURNE: "Nocturne",
+        LIMINAR: "Liminar",
+        PERGAMINHO: "Pergaminho",
+        AUTO: "Automático",
+      },
+      ui: {
+        showPassword: "Mostrar senha",
+        hidePassword: "Ocultar senha",
+      },
       common: { loading: "Carregando..." },
       validation: {
         required: "Este campo é obrigatório.",
@@ -40,6 +53,7 @@ describe("LoginComponent", () => {
   let httpMock: HttpTestingController;
   let router: Router;
   let messageService: MessageService;
+  let authService: AuthService;
 
   beforeEach(async () => {
     localStorage.clear();
@@ -66,6 +80,7 @@ describe("LoginComponent", () => {
     httpMock = TestBed.inject(HttpTestingController);
     router = TestBed.inject(Router);
     messageService = TestBed.inject(MessageService);
+    authService = TestBed.inject(AuthService);
   });
 
   afterEach(() => {
@@ -85,7 +100,7 @@ describe("LoginComponent", () => {
     httpMock.expectNone("http://localhost:8080/api/auth/login");
   });
 
-  it("deve autenticar e redirecionar para /entries com credenciais válidas", async () => {
+  it("deve autenticar mantendo token em memória e redirecionar para /entries com credenciais válidas", async () => {
     const navigateSpy = vi.spyOn(router, "navigateByUrl").mockResolvedValue(true);
     const fixture = TestBed.createComponent(LoginComponent);
     await fixture.whenStable();
@@ -99,6 +114,7 @@ describe("LoginComponent", () => {
 
     const req = httpMock.expectOne("http://localhost:8080/api/auth/login");
     expect(req.request.method).toBe("POST");
+    expect(req.request.withCredentials).toBe(true);
     expect(req.request.body).toEqual({
       email: "mateus@oneiros.dev",
       password: "Password1",
@@ -107,7 +123,7 @@ describe("LoginComponent", () => {
     req.flush({
       token: "jwt-login-token",
       tokenType: "Bearer",
-      expiresIn: 86400,
+      expiresIn: 900,
       user: {
         id: "user-1",
         name: "Mateus",
@@ -118,7 +134,8 @@ describe("LoginComponent", () => {
 
     await fixture.whenStable();
 
-    expect(localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)).toBe("jwt-login-token");
+    expect(authService.token()).toBe("jwt-login-token");
+    expect(localStorage.getItem("oneiros.auth.token")).toBeNull();
     expect(messageService.feedback()?.type).toBe("success");
     expect(navigateSpy).toHaveBeenCalledWith("/entries");
   });

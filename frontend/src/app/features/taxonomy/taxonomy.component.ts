@@ -27,23 +27,27 @@ interface ITaxonomyTabItem {
   template: `
     <section class="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <header class="flex flex-col gap-1.5">
-        <h1 class="text-2xl font-semibold tracking-tight text-slate-100">
+        <h1 class="oneiros-prose-title text-2xl font-semibold text-primary">
           {{ "taxonomy.title" | transloco }}
         </h1>
-        <p class="text-sm text-slate-400">
+        <p class="text-sm text-secondary">
           {{ "taxonomy.subtitle" | transloco }}
         </p>
       </header>
 
-      <div class="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3" role="tablist">
+      <div
+        class="flex flex-wrap items-center gap-2 border-b border-border-subtle/80 pb-3"
+        role="tablist"
+        [attr.aria-label]="'taxonomy.title' | transloco">
         @for (tab of tabs; track tab.id) {
           <button
             type="button"
             role="tab"
-            class="rounded-lg px-3.5 py-2 text-sm font-medium transition-colors"
+            class="min-h-11 rounded-organic-sm px-4 py-2 text-sm font-medium transition-colors"
             [ngClass]="{
-              'bg-indigo-600 text-white': activeTab() === tab.id,
-              'bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white': activeTab() !== tab.id,
+              'bg-accent-primary text-canvas font-semibold': activeTab() === tab.id,
+              'bg-surface border border-border-subtle text-secondary hover:bg-elevated hover:text-primary':
+                activeTab() !== tab.id,
             }"
             [attr.aria-selected]="activeTab() === tab.id"
             (click)="onSelectTab(tab.id)">

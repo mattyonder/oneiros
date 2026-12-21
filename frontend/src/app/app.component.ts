@@ -1,11 +1,8 @@
 import { NgClass } from "@angular/common";
-import { Component, DestroyRef, inject, signal } from "@angular/core";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { Component, inject } from "@angular/core";
 import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
 import { AuthService } from "./core/auth/auth.service";
-import { ThemeService } from "./core/theme/theme.service";
-import { THEME_PREFERENCES, ThemePreference } from "./core/theme/theme.type";
 import { LanguageSelectorComponent } from "./shared/components/language-selector/language-selector.component";
 import { MessageService } from "./shared/services/message.service";
 
@@ -70,15 +67,13 @@ interface INavItem {
               </a>
 
               @if (currentUser(); as user) {
-                <button
-                  type="button"
-                  data-testid="desktop-profile-trigger"
+                <a
+                  data-testid="desktop-profile-link"
                   class="hidden min-h-11 items-center gap-2 rounded-organic-sm px-3 py-2 text-sm text-secondary transition-colors hover:bg-elevated/70 hover:text-primary md:inline-flex"
-                  [attr.aria-expanded]="accountSheetOpen()"
-                  [attr.aria-label]="'nav.accountMenu' | transloco"
-                  (click)="onToggleAccountSheet()">
+                  routerLinkActive="bg-elevated text-primary"
+                  routerLink="/profile">
                   <span class="max-w-36 truncate font-medium">{{ user.name }}</span>
-                </button>
+                </a>
               }
 
               <button
@@ -186,7 +181,7 @@ interface INavItem {
               routerLinkActive="text-accent-warm"
               routerLink="/liminar">
               <span
-                class="flex h-12 w-12 -mt-4 items-center justify-center rounded-full border border-accent-warm/70 bg-accent-warm text-canvas shadow-md">
+                class="-mt-4 flex h-12 w-12 items-center justify-center rounded-full border border-accent-warm/70 bg-accent-warm text-canvas shadow-md">
                 <svg
                   class="h-6 w-6"
                   viewBox="0 0 24 24"
@@ -224,17 +219,11 @@ interface INavItem {
               <span class="truncate">{{ "nav.analytics" | transloco }}</span>
             </a>
 
-            <button
-              type="button"
-              data-testid="mobile-profile-trigger"
-              class="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-organic-sm px-1 py-1.5 text-[11px] font-medium transition-colors"
-              [ngClass]="{
-                'text-accent-primary': accountSheetOpen(),
-                'text-secondary hover:text-primary': !accountSheetOpen(),
-              }"
-              [attr.aria-expanded]="accountSheetOpen()"
-              [attr.aria-label]="'nav.accountMenu' | transloco"
-              (click)="onToggleAccountSheet()">
+            <a
+              data-testid="mobile-nav-profile"
+              class="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-organic-sm px-1 py-1.5 text-[11px] font-medium text-secondary transition-colors hover:text-primary"
+              routerLinkActive="text-accent-primary"
+              routerLink="/profile">
               <svg
                 class="h-5 w-5"
                 viewBox="0 0 24 24"
@@ -248,79 +237,9 @@ interface INavItem {
                 <path d="M5.5 20a6.5 6.5 0 0 1 13 0" />
               </svg>
               <span class="truncate">{{ "nav.profile" | transloco }}</span>
-            </button>
+            </a>
           </div>
         </nav>
-
-        @if (accountSheetOpen()) {
-          <div
-            class="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 md:items-start md:justify-end md:p-6"
-            data-testid="account-sheet-backdrop"
-            (click)="onCloseAccountSheet()">
-            <section
-              role="dialog"
-              aria-modal="true"
-              data-testid="account-sheet"
-              class="w-full max-w-md rounded-t-organic-lg border border-border-subtle bg-surface p-5 shadow-2xl safe-bottom md:mt-14 md:rounded-organic-lg"
-              [attr.aria-label]="'nav.accountMenu' | transloco"
-              (click)="$event.stopPropagation()">
-              <div class="flex items-start justify-between gap-3 border-b border-border-subtle/70 pb-4">
-                <div class="min-w-0">
-                  <h2 class="oneiros-prose-title text-base font-semibold text-primary">
-                    {{ "nav.profile" | transloco }}
-                  </h2>
-                  @if (currentUser(); as user) {
-                    <p class="mt-0.5 truncate text-sm font-medium text-primary">{{ user.name }}</p>
-                    <p class="truncate text-xs text-secondary">{{ user.email }}</p>
-                  }
-                </div>
-
-                <button
-                  type="button"
-                  class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-organic-sm border border-border-subtle text-xs font-medium text-secondary transition-colors hover:bg-elevated hover:text-primary"
-                  [attr.aria-label]="'common.close' | transloco"
-                  (click)="onCloseAccountSheet()">
-                  {{ "common.close" | transloco }}
-                </button>
-              </div>
-
-              <div class="mt-4 flex flex-col gap-4">
-                <div class="flex flex-col gap-2">
-                  <span class="text-xs font-medium text-secondary">{{ "theme.label" | transloco }}</span>
-                  <div class="grid grid-cols-2 gap-2" role="group" [attr.aria-label]="'theme.ariaLabel' | transloco">
-                    @for (pref of themePreferences; track pref) {
-                      <button
-                        type="button"
-                        class="min-h-11 rounded-organic-sm border px-3 py-2 text-xs font-medium transition-colors"
-                        [ngClass]="{
-                          'border-accent-primary bg-accent-primary/15 text-primary': themePreference() === pref,
-                          'border-border-subtle bg-elevated/60 text-secondary hover:text-primary':
-                            themePreference() !== pref,
-                        }"
-                        [attr.aria-pressed]="themePreference() === pref"
-                        (click)="onSelectTheme(pref)">
-                        {{ "theme." + pref | transloco }}
-                      </button>
-                    }
-                  </div>
-                </div>
-
-                <div class="flex items-center justify-between gap-3 border-t border-border-subtle/70 pt-4">
-                  <span class="text-xs font-medium text-secondary">{{ "language.label" | transloco }}</span>
-                  <oneiros-language-selector />
-                </div>
-
-                <button
-                  type="button"
-                  data-testid="sheet-logout-button"
-                  class="min-h-11 w-full rounded-organic-sm border border-status-error/50 bg-status-error-bg px-4 py-2.5 text-sm font-medium text-status-error transition-opacity hover:opacity-90"
-                  (click)="onLogout()">
-                  {{ "auth.logout" | transloco }}
-                </button>
-              </div>
-            </section>
-          </div>
-        }
       }
     </div>
   `,
@@ -335,41 +254,14 @@ export class AppComponent {
     { key: "analytics", labelKey: "nav.analytics", route: "/analytics" },
   ];
 
-  readonly themePreferences = THEME_PREFERENCES;
-
-  accountSheetOpen = signal<boolean>(false);
-
   readonly #authService = inject(AuthService);
   readonly #messageService = inject(MessageService);
-  readonly #themeService = inject(ThemeService);
-  readonly #destroyRef = inject(DestroyRef);
 
   isAuthenticated = this.#authService.isAuthenticated;
   currentUser = this.#authService.currentUser;
   feedback = this.#messageService.feedback;
-  themePreference = this.#themeService.preference;
-
-  onToggleAccountSheet(): void {
-    this.accountSheetOpen.update((open) => !open);
-  }
-
-  onCloseAccountSheet(): void {
-    this.accountSheetOpen.set(false);
-  }
-
-  onSelectTheme(preference: ThemePreference): void {
-    if (this.themePreference() === preference) return;
-
-    this.#themeService
-      .setPreference$(preference)
-      .pipe(takeUntilDestroyed(this.#destroyRef))
-      .subscribe({
-        error: () => {},
-      });
-  }
 
   onLogout(): void {
-    this.accountSheetOpen.set(false);
     this.#messageService.clear();
     this.#authService.logout();
   }

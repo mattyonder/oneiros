@@ -11,14 +11,17 @@ export interface IAuthUserDto {
 
 export interface IAuthResponseDto {
   token: string;
+  refreshToken?: string;
   tokenType: string;
   expiresIn: number;
+  refreshExpiresIn?: number;
   user: IAuthUserDto;
 }
 
 export interface ILoginRequestDto {
   email: string;
   password: string;
+  deviceInfo?: string;
 }
 
 export interface IRegisterRequestDto {
@@ -26,4 +29,10 @@ export interface IRegisterRequestDto {
   email: string;
   password: string;
   preferredLanguage: SupportedLanguage;
+  deviceInfo?: string;
+}
+
+export interface IRefreshTokenRequestDto {
+  refreshToken?: string;
+  deviceInfo?: string;
 }

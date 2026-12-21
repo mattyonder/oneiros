@@ -1,31 +1,36 @@
-import { Component, input, model, output } from "@angular/core";
+import { A11yModule } from "@angular/cdk/a11y";
+import { Component, HostListener, input, model, output } from "@angular/core";
 import { TranslocoPipe } from "@jsverse/transloco";
 
 @Component({
   selector: "oneiros-modal-content",
   standalone: true,
-  imports: [TranslocoPipe],
+  imports: [A11yModule, TranslocoPipe],
   template: `
     @if (open()) {
       <div
-        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4 oneiros-overlay-backdrop"
         role="dialog"
         aria-modal="true"
-        [attr.aria-label]="title()">
+        [attr.aria-label]="title()"
+        (click)="onClose()">
         <div
-          class="flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl"
-          [class]="widthClass()">
-          <header class="flex items-center justify-between gap-4 border-b border-slate-800 px-6 py-4">
-            <h2 class="text-lg font-semibold text-slate-100">{{ title() }}</h2>
+          cdkTrapFocus
+          [cdkTrapFocusAutoCapture]="true"
+          class="flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-organic-lg border border-border-subtle bg-surface shadow-2xl safe-bottom sm:rounded-organic-lg"
+          [class]="widthClass()"
+          (click)="$event.stopPropagation()">
+          <header class="flex items-center justify-between gap-4 border-b border-border-subtle/80 px-5 py-4 sm:px-6">
+            <h2 class="oneiros-prose-title text-lg font-semibold text-primary">{{ title() }}</h2>
             <button
               type="button"
-              class="rounded-lg px-2.5 py-1 text-xs font-medium text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-100"
+              class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-organic-sm px-3 py-1.5 text-xs font-medium text-secondary transition-colors hover:bg-elevated hover:text-primary"
               (click)="onClose()">
               {{ "common.close" | transloco }}
             </button>
           </header>
 
-          <div class="overflow-y-auto px-6 py-5">
+          <div class="overflow-y-auto px-5 py-5 sm:px-6">
             <ng-content />
           </div>
         </div>
@@ -41,6 +46,13 @@ export class ModalContentComponent {
   widthClass = input<string>("max-w-lg");
   open = model<boolean>(false);
   closedModal = output<void>();
+
+  @HostListener("document:keydown.escape")
+  onEscapeKey(): void {
+    if (!this.open()) return;
+
+    this.onClose();
+  }
 
   onClose(): void {
     this.open.set(false);

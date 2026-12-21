@@ -4,7 +4,8 @@ import { provideZonelessChangeDetection } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { provideTransloco, Translation, TranslocoLoader } from "@jsverse/transloco";
 import { Observable, of } from "rxjs";
-import { API_CONFIG, AUTH_TOKEN_STORAGE_KEY } from "../../../core/config/api.config";
+import { AuthSessionStore } from "../../../core/auth/auth-session.store";
+import { API_CONFIG } from "../../../core/config/api.config";
 import { languageInterceptor } from "../../../core/i18n/language.interceptor";
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from "../../../core/i18n/supported-language.type";
 import { LanguageSelectorComponent } from "./language-selector.component";
@@ -89,7 +90,7 @@ describe("LanguageSelectorComponent", () => {
   });
 
   it("deve exibir mensagem de erro traduzida caso a sincronização com o backend falhe", async () => {
-    localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, "jwt-token-abc");
+    TestBed.inject(AuthSessionStore).setSession("jwt-token-abc", null);
 
     const fixture = TestBed.createComponent(LanguageSelectorComponent);
     await fixture.whenStable();

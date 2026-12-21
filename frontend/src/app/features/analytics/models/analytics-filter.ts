@@ -1,3 +1,4 @@
+import { IDateRangeValue } from "../../../shared/ui";
 import { TimelinePeriod } from "./analytics-dto";
 
 export interface IAnalyticsFilter {
@@ -7,7 +8,6 @@ export interface IAnalyticsFilter {
 }
 
 export interface IAnalyticsFilterForm {
-  startDate: string | null;
-  endDate: string | null;
+  dateRange: IDateRangeValue;
   period: TimelinePeriod;
 }

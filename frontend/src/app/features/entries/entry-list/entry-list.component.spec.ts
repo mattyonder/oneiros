@@ -13,6 +13,9 @@ import { EntryListComponent } from "./entry-list.component";
 class EntryListTranslocoLoader implements TranslocoLoader {
   getTranslation(): Observable<Translation> {
     return of({
+      nav: {
+        quickCapture: "Captura Liminar",
+      },
       common: {
         search: "Buscar",
         edit: "Editar",
@@ -24,6 +27,38 @@ class EntryListTranslocoLoader implements TranslocoLoader {
         next: "Próxima",
         pageOf: "Página {{current}} de {{total}}",
       },
+      ui: {
+        clear: "Limpar",
+        close: "Fechar",
+        selectOption: "Selecione uma opção",
+        searchOptions: "Buscar opções...",
+        noOptions: "Nenhuma opção encontrada.",
+        date: {
+          rangePlaceholder: "Selecionar período",
+          selectStart: "Data inicial",
+          selectEnd: "Data final",
+          invalidRange: "Intervalo inválido.",
+          previousMonth: "Mês anterior",
+          nextMonth: "Próximo mês",
+          previousYear: "Ano anterior",
+          nextYear: "Próximo ano",
+        },
+      },
+      analytics: {
+        periodFilter: "Recorte de período",
+      },
+      emptyStates: {
+        timeline: {
+          title: "Seu caderno aguarda o primeiro relato",
+          description: "Registre fragmentos ou sonhos completos.",
+          action: "Registrar primeira entrada",
+        },
+        search: {
+          title: "Nenhuma passagem encontrada para esta busca",
+          description: "Remova filtros ativos.",
+          action: "Limpar filtros",
+        },
+      },
       entry: {
         timelineTitle: "Linha do tempo de entradas",
         timelineSubtitle: "Consulte seus sonhos e reflexões.",
@@ -31,14 +66,20 @@ class EntryListTranslocoLoader implements TranslocoLoader {
         searchPlaceholder: "Buscar...",
         toggleFilters: "Filtros combinados",
         clearFilters: "Limpar filtros",
+        status: "Situação",
+        statuses: {
+          ALL: "Todos",
+          DRAFT: "Rascunho",
+          PUBLISHED: "Publicado",
+        },
+        untitledDream: "Sonho sem título",
+        untitledReflection: "Reflexão sem título",
         filterEntryType: "Tipo de entrada",
         filterDreamSubtype: "Subtipo do sonho",
         filterCategory: "Categoria de símbolo",
         filterSymbol: "Símbolo",
         filterEmotion: "Emoção",
         filterTag: "Tag",
-        filterStartDate: "Data inicial",
-        filterEndDate: "Data final",
         allTypes: "Todos os tipos",
         allSubtypes: "Todos os subtipos",
         allCategories: "Todas as categorias",
@@ -77,11 +118,13 @@ function criarEntrada(overrides: Partial<IEntryDto> = {}): IEntryDto {
     entryType: "DREAM",
     dreamSubtype: "LUCID",
     clarityLevel: 4,
+    entryStatus: "PUBLISHED",
+    version: 1,
     occurredAt: "2026-12-15",
     rawNarrative: "Caminhava sobre um píer silencioso observando a maré.",
     freeAssociations: "Lembra uma viagem de infância.",
     symbols: [{ id: "sym-1", categoryId: "cat-1", categoryName: "Natureza", name: "Oceano" }],
-    emotions: [{ id: "emo-1", name: "Serenidade", colorHex: "#38BDF8" }],
+    emotions: [{ id: "emo-1", name: "Serenidade", colorHex: "#67C9B1", glyph: "circle" }],
     tags: [{ id: "tag-1", name: "Noturno" }],
     createdAt: "2026-12-15T10:00:00Z",
     updatedAt: "2026-12-15T10:00:00Z",
@@ -160,7 +203,9 @@ describe("EntryListComponent", () => {
       last: true,
     });
     httpMock.expectOne("http://localhost:8080/api/emotions?page=0&size=100&sort=name,asc").flush({
-      content: [{ id: "emo-1", name: "Serenidade", colorHex: "#38BDF8", createdAt: "2026-12-15T10:00:00Z" }],
+      content: [
+        { id: "emo-1", name: "Serenidade", colorHex: "#67C9B1", glyph: "circle", createdAt: "2026-12-15T10:00:00Z" },
+      ],
       page: 0,
       size: 100,
       totalElements: 1,
@@ -197,15 +242,20 @@ describe("EntryListComponent", () => {
     });
   }
 
-  it("deve carregar a linha do tempo cronológica inicial e exibir metadados e vínculos das entradas", async () => {
+  it("deve exibir entrada sem título com fallback localizado, badge de rascunho e EmptyState quando vazio", async () => {
     const fixture = TestBed.createComponent(EntryListComponent);
     fixture.detectChanges();
 
     responderCatalogosIniciais();
     const initialReq = httpMock.expectOne("http://localhost:8080/api/entries?page=0&size=10&sort=occurredAt,desc");
-    expect(initialReq.request.method).toBe("GET");
     initialReq.flush({
-      content: [criarEntrada()],
+      content: [
+        criarEntrada({
+          id: "entry-draft",
+          title: null,
+          entryStatus: "DRAFT",
+        }),
+      ],
       page: 0,
       size: 10,
       totalElements: 1,
@@ -217,16 +267,45 @@ describe("EntryListComponent", () => {
     await fixture.whenStable();
 
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelectorAll("[data-testid='timeline-entry-card']").length).toBe(1);
-    expect(element.textContent).toContain("Travessia no cais");
-    expect(element.textContent).toContain("15/12/2026");
+    expect(element.textContent).toContain("Sonho sem título");
+    expect(element.querySelector('[data-testid="entry-draft-badge"]')?.textContent).toContain("Rascunho");
     expect(element.textContent).toContain("Oceano");
     expect(element.textContent).toContain("Serenidade");
-    expect(element.textContent).toContain("#Noturno");
-    expect(element.textContent).toContain("Clareza 4/5");
+
+    fixture.componentInstance.onSelectStatusFilter("DRAFT");
+    const draftFilterReq = httpMock.expectOne(
+      "http://localhost:8080/api/entries?page=0&size=10&sort=occurredAt,desc&status=DRAFT"
+    );
+    draftFilterReq.flush({
+      content: [],
+      page: 0,
+      size: 10,
+      totalElements: 0,
+      totalPages: 0,
+      first: true,
+      last: true,
+    });
+    await fixture.whenStable();
+
+    expect(element.querySelector('[data-testid="timeline-search-empty-state"]')).not.toBeNull();
+
+    fixture.componentInstance.onClearFilters();
+    const emptyJournalReq = httpMock.expectOne("http://localhost:8080/api/entries?page=0&size=10&sort=occurredAt,desc");
+    emptyJournalReq.flush({
+      content: [],
+      page: 0,
+      size: 10,
+      totalElements: 0,
+      totalPages: 0,
+      first: true,
+      last: true,
+    });
+    await fixture.whenStable();
+
+    expect(element.querySelector('[data-testid="timeline-empty-state"]')).not.toBeNull();
   });
 
-  it("deve combinar busca textual bilíngue com filtros e limpar todos os critérios ativos", async () => {
+  it("deve combinar busca textual com filtros V2 (status e dateRange) e limpar todos os critérios", async () => {
     const fixture = TestBed.createComponent(EntryListComponent);
     fixture.detectChanges();
 
@@ -237,18 +316,10 @@ describe("EntryListComponent", () => {
     const component = fixture.componentInstance;
 
     component.entryFilterFg.controls.query.setValue("oceano");
-    const queryReq = httpMock.expectOne(
-      "http://localhost:8080/api/entries?page=0&size=10&sort=occurredAt,desc&query=oceano"
-    );
-    queryReq.flush({
-      content: [criarEntrada()],
-      page: 0,
-      size: 10,
-      totalElements: 1,
-      totalPages: 1,
-      first: true,
-      last: true,
-    });
+    responderPaginaEntradas([criarEntrada()]);
+
+    component.entryFilterFg.controls.status.setValue("PUBLISHED");
+    responderPaginaEntradas([criarEntrada()]);
 
     component.entryFilterFg.controls.entryType.setValue("DREAM");
     responderPaginaEntradas([criarEntrada()]);
@@ -269,12 +340,10 @@ describe("EntryListComponent", () => {
     component.entryFilterFg.controls.tagId.setValue("tag-1");
     responderPaginaEntradas([criarEntrada()]);
 
-    component.entryFilterFg.controls.startDate.setValue("2026-12-01");
-    responderPaginaEntradas([criarEntrada()]);
-
-    component.entryFilterFg.controls.endDate.setValue("2026-12-31");
+    component.entryFilterFg.controls.dateRange.setValue({ start: "2026-12-01", end: "2026-12-31" });
     const combinedReq = httpMock.expectOne((req) => req.url === "http://localhost:8080/api/entries");
     expect(combinedReq.request.params.get("query")).toBe("oceano");
+    expect(combinedReq.request.params.get("status")).toBe("PUBLISHED");
     expect(combinedReq.request.params.get("entryType")).toBe("DREAM");
     expect(combinedReq.request.params.get("dreamSubtype")).toBe("LUCID");
     expect(combinedReq.request.params.get("categoryId")).toBe("cat-1");
@@ -293,22 +362,7 @@ describe("EntryListComponent", () => {
       last: true,
     });
 
-    expect(component.activeFiltersCount()).toBe(9);
-
-    component.entryFilterFg.controls.entryType.setValue("REFLECTION");
-    const reflectionReq = httpMock.expectOne((req) => req.url === "http://localhost:8080/api/entries");
-    expect(reflectionReq.request.params.get("entryType")).toBe("REFLECTION");
-    expect(reflectionReq.request.params.has("dreamSubtype")).toBe(false);
-    expect(component.entryFilterFg.controls.dreamSubtype.disabled).toBe(true);
-    reflectionReq.flush({
-      content: [],
-      page: 0,
-      size: 10,
-      totalElements: 0,
-      totalPages: 0,
-      first: true,
-      last: true,
-    });
+    expect(component.activeFiltersCount()).toBe(10);
 
     component.onClearFilters();
     const resetReq = httpMock.expectOne("http://localhost:8080/api/entries?page=0&size=10&sort=occurredAt,desc");
@@ -323,7 +377,6 @@ describe("EntryListComponent", () => {
     });
 
     expect(component.activeFiltersCount()).toBe(0);
-    expect(component.entryFilterFg.controls.dreamSubtype.enabled).toBe(true);
   });
 
   it("deve paginar resultados da linha do tempo e excluir entrada após confirmação no modal", async () => {

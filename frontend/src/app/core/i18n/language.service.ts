@@ -2,7 +2,8 @@ import { HttpClient } from "@angular/common/http";
 import { DOCUMENT, inject, Injectable, signal } from "@angular/core";
 import { TranslocoService } from "@jsverse/transloco";
 import { catchError, EMPTY, finalize, map, Observable, switchMap } from "rxjs";
-import { API_CONFIG, AUTH_TOKEN_STORAGE_KEY, LANGUAGE_STORAGE_KEY } from "../config/api.config";
+import { AuthSessionStore } from "../auth/auth-session.store";
+import { API_CONFIG, LANGUAGE_STORAGE_KEY } from "../config/api.config";
 import {
   DEFAULT_LANGUAGE,
   isSupportedLanguage,
@@ -22,6 +23,7 @@ export class LanguageService {
   readonly #transloco = inject(TranslocoService);
   readonly #document = inject(DOCUMENT);
   readonly #apiConfig = inject(API_CONFIG);
+  readonly #sessionStore = inject(AuthSessionStore);
 
   #currentLanguage = signal<SupportedLanguage>(DEFAULT_LANGUAGE);
   currentLanguage = this.#currentLanguage.asReadonly();
@@ -41,7 +43,7 @@ export class LanguageService {
 
     this.#applyLanguage(language);
 
-    const token = this.#readStorage(AUTH_TOKEN_STORAGE_KEY);
+    const token = this.#sessionStore.accessToken();
     if (!token) {
       return this.#transloco.load(language).pipe(map(() => void 0));
     }

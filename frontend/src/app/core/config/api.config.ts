@@ -4,8 +4,6 @@ export interface IApiConfig {
   apiUrl: string;
 }
 
-export const AUTH_TOKEN_STORAGE_KEY = "oneiros.auth.token";
-export const AUTH_USER_STORAGE_KEY = "oneiros.auth.user";
 export const LANGUAGE_STORAGE_KEY = "oneiros.language";
 export const THEME_STORAGE_KEY = "oneiros.theme";
 export const LIMINAR_DRAFT_STORAGE_KEY = "oneiros.liminar.draft";

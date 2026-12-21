@@ -7,7 +7,7 @@ import { provideTransloco, Translation, TranslocoLoader, TranslocoService } from
 import { Observable, of } from "rxjs";
 import { vi } from "vitest";
 import { MessageService } from "../../shared/services/message.service";
-import { API_CONFIG, AUTH_TOKEN_STORAGE_KEY } from "../config/api.config";
+import { API_CONFIG } from "../config/api.config";
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from "../i18n/supported-language.type";
 import { authInterceptor } from "./auth.interceptor";
 import { AuthService } from "./auth.service";
@@ -31,7 +31,6 @@ describe("authInterceptor", () => {
 
   beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, "valid-session-token");
 
     TestBed.configureTestingModule({
       providers: [
@@ -57,6 +56,13 @@ describe("authInterceptor", () => {
     router = TestBed.inject(Router);
     messageService = TestBed.inject(MessageService);
     TestBed.inject(TranslocoService).load(DEFAULT_LANGUAGE).subscribe();
+
+    authService.setSessionForTesting("valid-session-token", {
+      id: "u1",
+      name: "Mateus",
+      email: "mateus@oneiros.dev",
+      preferredLanguage: "pt-BR",
+    });
   });
 
   afterEach(() => {
@@ -64,18 +70,16 @@ describe("authInterceptor", () => {
     localStorage.clear();
   });
 
-  it("deve anexar o cabeçalho Authorization Bearer nas requisições protegidas da API", () => {
+  it("deve anexar o cabeçalho Authorization Bearer da memória nas requisições protegidas e withCredentials em /auth", () => {
     http.get("http://localhost:8080/api/entries").subscribe();
-
     const req = httpMock.expectOne("http://localhost:8080/api/entries");
     expect(req.request.headers.get("Authorization")).toBe("Bearer valid-session-token");
     req.flush([]);
-  });
 
-  it("não deve anexar Authorization em rotas públicas de login ou assets estáticos", () => {
     http.post("http://localhost:8080/api/auth/login", {}).subscribe();
     const loginReq = httpMock.expectOne("http://localhost:8080/api/auth/login");
     expect(loginReq.request.headers.has("Authorization")).toBe(false);
+    expect(loginReq.request.withCredentials).toBe(true);
     loginReq.flush({});
 
     http.get("/i18n/pt-BR.json").subscribe();
@@ -84,7 +88,52 @@ describe("authInterceptor", () => {
     assetReq.flush({});
   });
 
-  it("deve limpar a sessão e redirecionar para login ao receber 401 de rota protegida", () => {
+  it("deve deduplicar refresh em múltiplas requisições concorrentes com 401 e repetir ambas com o novo token", () => {
+    let entriesResult: unknown;
+    let symbolsResult: unknown;
+
+    http.get("http://localhost:8080/api/entries").subscribe((res) => {
+      entriesResult = res;
+    });
+    http.get("http://localhost:8080/api/symbols").subscribe((res) => {
+      symbolsResult = res;
+    });
+
+    const firstEntriesReq = httpMock.expectOne("http://localhost:8080/api/entries");
+    const firstSymbolsReq = httpMock.expectOne("http://localhost:8080/api/symbols");
+
+    firstEntriesReq.flush({ message: "Expired" }, { status: 401, statusText: "Unauthorized" });
+    firstSymbolsReq.flush({ message: "Expired" }, { status: 401, statusText: "Unauthorized" });
+
+    const refreshReq = httpMock.expectOne("http://localhost:8080/api/auth/refresh");
+    expect(refreshReq.request.method).toBe("POST");
+    expect(refreshReq.request.withCredentials).toBe(true);
+    refreshReq.flush({
+      token: "rotated-fresh-token",
+      tokenType: "Bearer",
+      expiresIn: 900,
+      user: {
+        id: "u1",
+        name: "Mateus",
+        email: "mateus@oneiros.dev",
+        preferredLanguage: "pt-BR",
+      },
+    });
+
+    const retriedEntriesReq = httpMock.expectOne("http://localhost:8080/api/entries");
+    const retriedSymbolsReq = httpMock.expectOne("http://localhost:8080/api/symbols");
+    expect(retriedEntriesReq.request.headers.get("Authorization")).toBe("Bearer rotated-fresh-token");
+    expect(retriedSymbolsReq.request.headers.get("Authorization")).toBe("Bearer rotated-fresh-token");
+
+    retriedEntriesReq.flush(["entry-1"]);
+    retriedSymbolsReq.flush(["symbol-1"]);
+
+    expect(entriesResult).toEqual(["entry-1"]);
+    expect(symbolsResult).toEqual(["symbol-1"]);
+    expect(authService.token()).toBe("rotated-fresh-token");
+  });
+
+  it("deve limpar a sessão e redirecionar para login quando o refresh falhar após 401", () => {
     const navigateSpy = vi.spyOn(router, "navigate").mockResolvedValue(true);
     let capturedStatus = 0;
 
@@ -97,14 +146,17 @@ describe("authInterceptor", () => {
     const req = httpMock.expectOne("http://localhost:8080/api/entries");
     req.flush({ message: "Unauthorized" }, { status: 401, statusText: "Unauthorized" });
 
+    const refreshReq = httpMock.expectOne("http://localhost:8080/api/auth/refresh");
+    refreshReq.flush({ message: "Invalid refresh" }, { status: 401, statusText: "Unauthorized" });
+
     expect(capturedStatus).toBe(401);
     expect(authService.isAuthenticated()).toBe(false);
-    expect(localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)).toBeNull();
+    expect(authService.token()).toBeNull();
     expect(messageService.feedback()?.type).toBe("error");
     expect(navigateSpy).toHaveBeenCalledWith(["/login"]);
   });
 
-  it("não deve redirecionar ao receber 401 do endpoint de login", () => {
+  it("não deve tentar refresh nem redirecionar ao receber 401 do endpoint de login", () => {
     const navigateSpy = vi.spyOn(router, "navigate").mockResolvedValue(true);
 
     http.post("http://localhost:8080/api/auth/login", {}).subscribe({
@@ -114,6 +166,7 @@ describe("authInterceptor", () => {
     const req = httpMock.expectOne("http://localhost:8080/api/auth/login");
     req.flush({ message: "Invalid credentials" }, { status: 401, statusText: "Unauthorized" });
 
+    httpMock.expectNone("http://localhost:8080/api/auth/refresh");
     expect(navigateSpy).not.toHaveBeenCalled();
   });
 });

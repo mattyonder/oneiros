@@ -19,16 +19,16 @@ interface ILanguageOption {
   template: `
     <div class="flex flex-col items-end gap-1">
       <div
-        class="inline-flex items-center rounded-lg border border-slate-800 bg-slate-900 p-0.5"
+        class="inline-flex items-center rounded-organic-sm border border-border-subtle bg-elevated/80 p-0.5"
         role="group"
         [attr.aria-label]="'language.ariaLabel' | transloco">
         @for (option of languageOptions; track option.code) {
           <button
             type="button"
-            class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+            class="min-h-11 min-w-11 rounded-organic-sm px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
             [ngClass]="{
-              'bg-indigo-600 text-white': currentLanguage() === option.code,
-              'text-slate-300 hover:bg-slate-800 hover:text-white': currentLanguage() !== option.code,
+              'bg-accent-primary text-canvas font-semibold': currentLanguage() === option.code,
+              'text-secondary hover:bg-surface hover:text-primary': currentLanguage() !== option.code,
             }"
             [disabled]="loading()"
             [attr.aria-pressed]="currentLanguage() === option.code"
@@ -40,7 +40,7 @@ interface ILanguageOption {
       </div>
 
       @if (syncError()) {
-        <span class="text-xs text-amber-400" role="alert">
+        <span class="text-xs text-status-warning" role="alert">
           {{ "language.syncError" | transloco }}
         </span>
       }

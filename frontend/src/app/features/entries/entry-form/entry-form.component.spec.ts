@@ -20,12 +20,56 @@ class EntryFormTranslocoLoader implements TranslocoLoader {
         close: "Fechar",
         loading: "Carregando...",
       },
+      ui: {
+        clear: "Limpar",
+        close: "Fechar",
+        today: "Hoje",
+        selectOption: "Selecione",
+        selectOptions: "Selecionar",
+        searchOptions: "Buscar",
+        noOptions: "Sem opções",
+        createOption: 'Criar "{{value}}"',
+        removeItem: "Remover {{label}}",
+        date: {
+          placeholder: "dd/mm/aaaa",
+          openCalendar: "Abrir calendário",
+          previousMonth: "Anterior",
+          nextMonth: "Próximo",
+          previousYear: "Ano anterior",
+          nextYear: "Próximo ano",
+        },
+      },
+      domain: {
+        emotions: {
+          quadrants: {
+            HIGH_ENERGY_POSITIVE: { title: "Q1", description: "Q1" },
+            HIGH_ENERGY_NEGATIVE: { title: "Q2", description: "Q2" },
+            LOW_ENERGY_NEGATIVE: { title: "Q3", description: "Q3" },
+            LOW_ENERGY_POSITIVE: { title: "Q4", description: "Q4" },
+          },
+          picker: {
+            title: "Emoções",
+            subtitle: "Escolha",
+            selectedCount: "{{count}}",
+            uncategorized: "Sem quadrante",
+            emptyQuadrant: "Vazio",
+            quickCreate: "Criar",
+            importPresets: "Importar presets",
+          },
+        },
+      },
       entry: {
         createTitle: "Nova entrada",
         editTitle: "Editar entrada",
         formSubtitle: "Subtítulo",
         title: "Título",
+        titleOptional: "Título (opcional)",
         titlePlaceholder: "Título",
+        status: "Situação",
+        statuses: { DRAFT: "Rascunho", PUBLISHED: "Publicado" },
+        versionConflictTitle: "Conflito de atualização detectado",
+        versionConflictDescription: "Esta entrada foi alterada em outra sessão.",
+        reloadLatest: "Recarregar dados mais recentes",
         entryType: "Tipo",
         dream: "Sonho",
         reflection: "Reflexão",
@@ -41,7 +85,6 @@ class EntryFormTranslocoLoader implements TranslocoLoader {
         },
         clarityLevel: "Clareza",
         clarityScaleHint: "1 a 5",
-        clearClarity: "Limpar",
         rawNarrative: "Relato descritivo",
         rawNarrativeHint: "Relato bruto",
         rawNarrativePlaceholder: "Relato",
@@ -51,12 +94,6 @@ class EntryFormTranslocoLoader implements TranslocoLoader {
         taxonomySection: "Vínculos",
         taxonomySectionHint: "Selecione itens",
         inlineAddCategory: "Nova categoria",
-        inlineAddSymbol: "Novo símbolo",
-        inlineAddEmotion: "Nova emoção",
-        inlineAddTag: "Nova tag",
-        noSymbols: "Sem símbolos",
-        noEmotions: "Sem emoções",
-        noTags: "Sem tags",
         created: "Entrada registrada com sucesso.",
         updated: "Entrada atualizada com sucesso.",
       },
@@ -74,6 +111,7 @@ class EntryFormTranslocoLoader implements TranslocoLoader {
         },
         symbol: {
           createTitle: "Adicionar símbolo",
+          searchPlaceholder: "Buscar símbolos",
           name: "Nome",
           namePlaceholder: "Nome",
           category: "Cat",
@@ -85,14 +123,18 @@ class EntryFormTranslocoLoader implements TranslocoLoader {
         },
         emotion: {
           createTitle: "Adicionar emoção",
+          presetsImported: "Presets importados.",
           name: "Nome",
           namePlaceholder: "Nome",
-          colorHex: "Cor",
-          colorPickerLabel: "Cor",
-          colorHint: "Hint",
           created: "Criada",
         },
-        tag: { createTitle: "Adicionar tag", name: "Nome", namePlaceholder: "Nome", created: "Tag criada" },
+        tag: {
+          createTitle: "Adicionar tag",
+          searchPlaceholder: "Buscar tags",
+          name: "Nome",
+          namePlaceholder: "Nome",
+          created: "Tag criada",
+        },
       },
       validation: {
         required: "Este campo é obrigatório.",
@@ -169,7 +211,16 @@ describe("EntryFormComponent", () => {
       last: true,
     });
     httpMock.expectOne("http://localhost:8080/api/emotions?page=0&size=100&sort=name,asc").flush({
-      content: [{ id: "emo-1", name: "Calma", colorHex: "#38BDF8", createdAt: "2026-12-15T10:00:00Z" }],
+      content: [
+        {
+          id: "emo-1",
+          name: "Calma",
+          colorHex: "#67C9B1",
+          quadrant: "LOW_ENERGY_POSITIVE",
+          glyph: "circle",
+          createdAt: "2026-12-15T10:00:00Z",
+        },
+      ],
       page: 0,
       size: 100,
       totalElements: 1,
@@ -192,33 +243,7 @@ describe("EntryFormComponent", () => {
     httpMock.verify();
   });
 
-  it("deve exibir dreamSubtype e clarityLevel apenas para DREAM, ocultar e limpar ao trocar para REFLECTION e manter blocos separados", async () => {
-    configurarModulo();
-    const fixture = TestBed.createComponent(EntryFormComponent);
-    fixture.detectChanges();
-    responderCatalogosIniciais();
-    await fixture.whenStable();
-
-    const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector("[data-testid='dream-subtype-field']")).toBeTruthy();
-    expect(element.querySelector("[data-testid='clarity-level-field']")).toBeTruthy();
-    expect(element.querySelector("[data-testid='raw-narrative-block']")).toBeTruthy();
-    expect(element.querySelector("[data-testid='free-associations-block']")).toBeTruthy();
-
-    fixture.componentInstance.entryFg.controls.dreamSubtype.setValue("LUCID");
-    fixture.componentInstance.onSelectClarityLevel(5);
-    expect(fixture.componentInstance.entryFg.controls.clarityLevel.value).toBe(5);
-
-    (element.querySelector("[data-testid='entry-type-reflection']") as HTMLButtonElement).click();
-    await fixture.whenStable();
-
-    expect(element.querySelector("[data-testid='dream-subtype-field']")).toBeNull();
-    expect(element.querySelector("[data-testid='clarity-level-field']")).toBeNull();
-    expect(fixture.componentInstance.entryFg.controls.dreamSubtype.value).toBeNull();
-    expect(fixture.componentInstance.entryFg.controls.clarityLevel.value).toBeNull();
-  });
-
-  it("deve permitir criação inline de tag via modal sem perder o conteúdo preenchido no formulário", async () => {
+  it("deve ocultar campos exclusivos de sonho ao trocar para REFLECTION e permitir criar entrada com título opcional", async () => {
     configurarModulo();
     const navigateSpy = vi.spyOn(router, "navigateByUrl").mockResolvedValue(true);
     const fixture = TestBed.createComponent(EntryFormComponent);
@@ -226,74 +251,51 @@ describe("EntryFormComponent", () => {
     responderCatalogosIniciais();
     await fixture.whenStable();
 
-    const component = fixture.componentInstance;
-    component.entryFg.patchValue({
-      title: "Sonho da travessia",
-      entryType: "DREAM",
-      dreamSubtype: "LUCID",
-      clarityLevel: 4,
-      occurredAt: "2026-12-15",
-      rawNarrative: "Atravessava um canal silencioso.",
-      freeAssociations: "Lembra uma viagem recente.",
-    });
-    component.onToggleSymbol("sym-1");
-    component.onToggleEmotion("emo-1");
-
     const element = fixture.nativeElement as HTMLElement;
-    (element.querySelector("[data-testid='inline-add-tag']") as HTMLButtonElement).click();
+    const component = fixture.componentInstance;
+
+    expect(element.querySelector('[data-testid="dream-only-fields"]')).not.toBeNull();
+    component.entryFg.controls.dreamSubtype.setValue("LUCID");
+    component.entryFg.controls.clarityLevel.setValue(5);
+
+    component.entryFg.controls.entryType.setValue("REFLECTION");
     await fixture.whenStable();
 
-    const tagNameInput = element.querySelector("#tag-name") as HTMLInputElement;
-    tagNameInput.value = "Noturno";
-    tagNameInput.dispatchEvent(new Event("input"));
+    expect(element.querySelector('[data-testid="dream-only-fields"]')).toBeNull();
+    expect(component.entryFg.controls.dreamSubtype.value).toBeNull();
+    expect(component.entryFg.controls.clarityLevel.value).toBeNull();
 
-    const modalForm = element.querySelector("[role='dialog'] form") as HTMLFormElement;
-    modalForm.dispatchEvent(new Event("submit"));
-
-    const postTagReq = httpMock.expectOne("http://localhost:8080/api/tags");
-    expect(postTagReq.request.method).toBe("POST");
-    postTagReq.flush({ id: "tag-2", name: "Noturno", createdAt: "2026-12-15T12:00:00Z" });
-
-    await fixture.whenStable();
-
-    expect(component.inlineModalOpen()).toBe(false);
-    expect(component.entryFg.controls.title.value).toBe("Sonho da travessia");
-    expect(component.entryFg.controls.rawNarrative.value).toBe("Atravessava um canal silencioso.");
-    expect(component.entryFg.controls.freeAssociations.value).toBe("Lembra uma viagem recente.");
-    expect(component.isTagSelected("tag-2")).toBe(true);
-
+    component.entryFg.patchValue({
+      title: "",
+      entryStatus: "DRAFT",
+      occurredAt: "2026-12-21",
+      rawNarrative: "Reflexão matinal sem título.",
+      freeAssociations: "Associação separada.",
+    });
     component.onSubmit();
 
-    const postEntryReq = httpMock.expectOne("http://localhost:8080/api/entries");
-    expect(postEntryReq.request.method).toBe("POST");
-    expect(postEntryReq.request.body).toEqual({
-      title: "Sonho da travessia",
-      entryType: "DREAM",
-      dreamSubtype: "LUCID",
-      clarityLevel: 4,
-      occurredAt: "2026-12-15",
-      rawNarrative: "Atravessava um canal silencioso.",
-      freeAssociations: "Lembra uma viagem recente.",
-      symbolIds: ["sym-1"],
-      emotionIds: ["emo-1"],
-      tagIds: ["tag-2"],
+    const postReq = httpMock.expectOne("http://localhost:8080/api/entries");
+    expect(postReq.request.method).toBe("POST");
+    expect(postReq.request.body).toEqual({
+      title: null,
+      entryType: "REFLECTION",
+      dreamSubtype: null,
+      clarityLevel: null,
+      entryStatus: "DRAFT",
+      version: undefined,
+      occurredAt: "2026-12-21",
+      rawNarrative: "Reflexão matinal sem título.",
+      freeAssociations: "Associação separada.",
+      symbolIds: [],
+      emotionIds: [],
+      tagIds: [],
     });
-    postEntryReq.flush({
-      id: "entry-1",
-      ...postEntryReq.request.body,
-      symbols: [],
-      emotions: [],
-      tags: [],
-      createdAt: "",
-      updatedAt: "",
-    });
-
+    postReq.flush({ id: "entry-new" });
     expect(navigateSpy).toHaveBeenCalledWith("/entries");
   });
 
-  it("deve carregar entrada existente no modo de edição e enviar PUT /api/entries/:id", async () => {
+  it("deve enviar version ao atualizar e exibir alerta com recarregamento quando ocorrer conflito HTTP 409", async () => {
     configurarModulo("entry-99");
-    const navigateSpy = vi.spyOn(router, "navigateByUrl").mockResolvedValue(true);
     const fixture = TestBed.createComponent(EntryFormComponent);
     fixture.detectChanges();
     responderCatalogosIniciais();
@@ -304,11 +306,13 @@ describe("EntryFormComponent", () => {
       entryType: "REFLECTION",
       dreamSubtype: null,
       clarityLevel: null,
+      entryStatus: "PUBLISHED",
+      version: 3,
       occurredAt: "2026-12-10",
       rawNarrative: "Morning descriptive text.",
       freeAssociations: "Subsequent notes.",
       symbols: [{ id: "sym-1", categoryId: "cat-1", categoryName: "Natureza", name: "Oceano" }],
-      emotions: [{ id: "emo-1", name: "Calma", colorHex: "#38BDF8" }],
+      emotions: [{ id: "emo-1", name: "Calma", colorHex: "#67C9B1", glyph: "circle" }],
       tags: [{ id: "tag-1", name: "Travessia" }],
       createdAt: "2026-12-10T08:00:00Z",
       updatedAt: "2026-12-10T08:00:00Z",
@@ -317,29 +321,50 @@ describe("EntryFormComponent", () => {
     await fixture.whenStable();
 
     const component = fixture.componentInstance;
-    expect(component.isEditMode()).toBe(true);
-    expect(component.isDream()).toBe(false);
-    expect(component.isSymbolSelected("sym-1")).toBe(true);
-    expect(component.entryFg.controls.title.value).toBe("Reflexão inicial");
+    expect(component.entryVersion()).toBe(3);
 
     component.entryFg.controls.title.setValue("Reflexão revisada");
     component.onSubmit();
 
     const putReq = httpMock.expectOne("http://localhost:8080/api/entries/entry-99");
     expect(putReq.request.method).toBe("PUT");
+    expect(putReq.request.body.version).toBe(3);
     expect(putReq.request.body.title).toBe("Reflexão revisada");
-    expect(putReq.request.body.dreamSubtype).toBeNull();
-    expect(putReq.request.body.clarityLevel).toBeNull();
-    putReq.flush({
+    putReq.flush({ message: "Version conflict" }, { status: 409, statusText: "Conflict" });
+
+    await fixture.whenStable();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const conflictAlert = element.querySelector('[data-testid="entry-version-conflict-alert"]') as HTMLElement;
+    expect(conflictAlert).not.toBeNull();
+    expect(conflictAlert.textContent).toContain("Conflito de atualização detectado");
+
+    (element.querySelector('[data-testid="reload-latest-entry"]') as HTMLButtonElement).click();
+
+    const reloadReq = httpMock.expectOne("http://localhost:8080/api/entries/entry-99");
+    expect(reloadReq.request.method).toBe("GET");
+    reloadReq.flush({
       id: "entry-99",
-      ...putReq.request.body,
+      title: "Versão mais recente",
+      entryType: "REFLECTION",
+      dreamSubtype: null,
+      clarityLevel: null,
+      entryStatus: "PUBLISHED",
+      version: 4,
+      occurredAt: "2026-12-10",
+      rawNarrative: "Updated narrative.",
+      freeAssociations: null,
       symbols: [],
       emotions: [],
       tags: [],
-      createdAt: "",
-      updatedAt: "",
+      createdAt: "2026-12-10T08:00:00Z",
+      updatedAt: "2026-12-10T09:00:00Z",
     });
 
-    expect(navigateSpy).toHaveBeenCalledWith("/entries");
+    await fixture.whenStable();
+
+    expect(component.versionConflict()).toBe(false);
+    expect(component.entryVersion()).toBe(4);
+    expect(component.entryFg.controls.title.value).toBe("Versão mais recente");
   });
 });

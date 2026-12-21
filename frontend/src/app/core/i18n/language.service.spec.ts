@@ -4,7 +4,8 @@ import { DOCUMENT, provideZonelessChangeDetection } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { provideTransloco, Translation, TranslocoLoader, TranslocoService } from "@jsverse/transloco";
 import { Observable, of } from "rxjs";
-import { API_CONFIG, AUTH_TOKEN_STORAGE_KEY, LANGUAGE_STORAGE_KEY } from "../config/api.config";
+import { AuthSessionStore } from "../auth/auth-session.store";
+import { API_CONFIG, LANGUAGE_STORAGE_KEY } from "../config/api.config";
 import { languageInterceptor } from "./language.interceptor";
 import { LanguageService } from "./language.service";
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from "./supported-language.type";
@@ -85,7 +86,7 @@ describe("LanguageService", () => {
   });
 
   it("deve sincronizar o idioma preferido via PATCH /api/users/me quando houver token JWT", () => {
-    localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, "jwt-token-123");
+    TestBed.inject(AuthSessionStore).setSession("jwt-token-123", null);
     let completed = false;
 
     service.changeLanguage$("en-US").subscribe({
@@ -110,7 +111,7 @@ describe("LanguageService", () => {
   });
 
   it("deve aplicar o idioma do perfil autenticado sem disparar requisição PATCH", () => {
-    localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, "jwt-token-123");
+    TestBed.inject(AuthSessionStore).setSession("jwt-token-123", null);
 
     service.applyAuthenticatedLanguage("en-US");
 

@@ -8,7 +8,8 @@ import { IPage } from "../../models/page-dto";
   imports: [TranslocoPipe],
   template: `
     @if (page().totalPages > 1) {
-      <div class="mt-4 flex items-center justify-between gap-4 border-t border-slate-800 pt-4 text-xs text-slate-400">
+      <div
+        class="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-border-subtle/80 pt-4 text-xs text-secondary">
         <span>
           {{ "common.pageOf" | transloco: { current: page().page + 1, total: page().totalPages } }}
         </span>
@@ -16,7 +17,7 @@ import { IPage } from "../../models/page-dto";
         <div class="flex items-center gap-2">
           <button
             type="button"
-            class="rounded-lg border border-slate-700 px-3 py-1.5 font-medium text-slate-200 transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+            class="min-h-11 rounded-organic-sm border border-border-subtle bg-surface px-4 py-2 font-medium text-primary transition-colors hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-40"
             [disabled]="page().first"
             (click)="onChangePage(page().page - 1)">
             {{ "common.previous" | transloco }}
@@ -24,7 +25,7 @@ import { IPage } from "../../models/page-dto";
 
           <button
             type="button"
-            class="rounded-lg border border-slate-700 px-3 py-1.5 font-medium text-slate-200 transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+            class="min-h-11 rounded-organic-sm border border-border-subtle bg-surface px-4 py-2 font-medium text-primary transition-colors hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-40"
             [disabled]="page().last"
             (click)="onChangePage(page().page + 1)">
             {{ "common.next" | transloco }}

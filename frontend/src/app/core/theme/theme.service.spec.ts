@@ -2,7 +2,8 @@ import { provideHttpClient } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
 import { DOCUMENT, provideZonelessChangeDetection } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { API_CONFIG, AUTH_TOKEN_STORAGE_KEY, THEME_STORAGE_KEY } from "../config/api.config";
+import { AuthSessionStore } from "../auth/auth-session.store";
+import { API_CONFIG, THEME_STORAGE_KEY } from "../config/api.config";
 import { ThemeService } from "./theme.service";
 import { resolveCircadianTheme, resolveThemePreference, THEME_META_COLORS } from "./theme.type";
 
@@ -128,7 +129,7 @@ describe("ThemeService", () => {
   });
 
   it("deve sincronizar o tema preferido via PATCH /api/users/me quando autenticado", () => {
-    localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, "jwt-token-theme");
+    TestBed.inject(AuthSessionStore).setSession("jwt-token-theme", null);
     let completed = false;
 
     service.setPreference$("LIMINAR").subscribe({
@@ -172,7 +173,7 @@ describe("ThemeService", () => {
   });
 
   it("deve hidratar a preferência recebida do GET /api/users/me durante a inicialização autenticada", () => {
-    localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, "jwt-token-bootstrap");
+    TestBed.inject(AuthSessionStore).setSession("jwt-token-bootstrap", null);
     localStorage.setItem(THEME_STORAGE_KEY, "NOCTURNE");
 
     service.init$().subscribe();
@@ -199,7 +200,7 @@ describe("ThemeService", () => {
   });
 
   it("deve aplicar preferência recebida do perfil sem disparar requisição PATCH", () => {
-    localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, "jwt-token-hydrate");
+    TestBed.inject(AuthSessionStore).setSession("jwt-token-hydrate", null);
 
     service.hydrateFromProfile("PERGAMINHO");
 
@@ -211,7 +212,7 @@ describe("ThemeService", () => {
   });
 
   it("deve aplicar tema temporário sem sobrescrever preferência salva e restaurar ao limpar", () => {
-    localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, "jwt-token-temp");
+    TestBed.inject(AuthSessionStore).setSession("jwt-token-temp", null);
     service.hydrateFromProfile("PERGAMINHO");
 
     service.setTemporaryTheme("liminar");

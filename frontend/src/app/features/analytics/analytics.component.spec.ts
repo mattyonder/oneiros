@@ -2,6 +2,7 @@ import { provideHttpClient } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
 import { provideZonelessChangeDetection } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
+import { provideRouter } from "@angular/router";
 import { provideTransloco, Translation, TranslocoLoader } from "@jsverse/transloco";
 import { Observable, of } from "rxjs";
 import { API_CONFIG } from "../../core/config/api.config";
@@ -15,11 +16,31 @@ class AnalyticsTranslocoLoader implements TranslocoLoader {
       common: {
         loading: "Carregando...",
       },
+      ui: {
+        clear: "Limpar",
+        close: "Fechar",
+        date: {
+          rangePlaceholder: "Selecionar período",
+          selectStart: "Data inicial",
+          selectEnd: "Data final",
+          invalidRange: "Intervalo inválido.",
+          previousMonth: "Mês anterior",
+          nextMonth: "Próximo mês",
+          previousYear: "Ano anterior",
+          nextYear: "Próximo ano",
+        },
+      },
+      emptyStates: {
+        constellation: {
+          title: "A constelação ainda está se formando",
+          description: "Vincule símbolos.",
+          action: "Explorar entradas",
+        },
+      },
       analytics: {
         title: "Cartografia pessoal",
         subtitle: "Painel objetivo de recorrências.",
-        startDate: "Data inicial",
-        endDate: "Data final",
+        periodFilter: "Recorte de período",
         granularity: "Agrupamento",
         periods: {
           MONTH: "Mensal",
@@ -75,7 +96,7 @@ function criarResumo(): IAnalyticsSummaryDto {
     dreamPercentage: 70,
     reflectionPercentage: 30,
     topSymbols: [{ id: "sym-1", name: "Oceano", occurrenceCount: 5, colorHex: null, categoryName: "Natureza" }],
-    topEmotions: [{ id: "emo-1", name: "Serenidade", occurrenceCount: 4, colorHex: "#38BDF8", categoryName: null }],
+    topEmotions: [{ id: "emo-1", name: "Serenidade", occurrenceCount: 4, colorHex: "#67C9B1", categoryName: null }],
     topTags: [{ id: "tag-1", name: "Noturno", occurrenceCount: 3, colorHex: null, categoryName: null }],
     timelinePeriod: "MONTH",
     timeline: [
@@ -101,7 +122,7 @@ function criarGrafo(): ICooccurrenceGraphDto {
         label: "Serenidade",
         nodeType: "EMOTION",
         occurrenceCount: 4,
-        colorHex: "#38BDF8",
+        colorHex: "#67C9B1",
         categoryName: null,
       },
     ],
@@ -117,6 +138,7 @@ describe("AnalyticsComponent", () => {
       imports: [AnalyticsComponent],
       providers: [
         provideZonelessChangeDetection(),
+        provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: API_CONFIG, useValue: { apiUrl: "http://localhost:8080/api" } },
@@ -167,8 +189,7 @@ describe("AnalyticsComponent", () => {
 
     const component = fixture.componentInstance;
     component.analyticsFilterFg.patchValue({
-      startDate: "2026-11-01",
-      endDate: "2026-12-15",
+      dateRange: { start: "2026-11-01", end: "2026-12-15" },
       period: "WEEK",
     });
 

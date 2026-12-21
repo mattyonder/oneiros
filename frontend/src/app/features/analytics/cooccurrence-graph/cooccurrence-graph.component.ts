@@ -1,7 +1,11 @@
 import { NgClass } from "@angular/common";
 import { Component, computed, DestroyRef, effect, ElementRef, inject, input, signal, viewChild } from "@angular/core";
+import { Router } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
 import cytoscape, { Core, ElementDefinition } from "cytoscape";
+import { ThemeService } from "../../../core/theme/theme.service";
+import { ResolvedTheme } from "../../../core/theme/theme.type";
+import { EmptyStateComponent } from "../../../shared/ui";
 import { GRAPH_NODE_TYPES, GraphNodeType, ICooccurrenceGraphDto, IGraphNodeDto } from "../models/analytics-dto";
 import {
   calculateEdgeWidth,
@@ -12,26 +16,66 @@ import {
   resolveNodeColor,
 } from "../utils/cooccurrence-graph.util";
 
+interface IGraphThemePalette {
+  labelColor: string;
+  nodeBorder: string;
+  selectedBorder: string;
+  edgeColor: string;
+  edgeHighlight: string;
+  symbolColor: string;
+  tagColor: string;
+}
+
+const GRAPH_THEME_PALETTES: Record<ResolvedTheme, IGraphThemePalette> = {
+  nocturne: {
+    labelColor: "#E5E1D9",
+    nodeBorder: "#0D0F19",
+    selectedBorder: "#E7B369",
+    edgeColor: "#6B6F85",
+    edgeHighlight: "#A6A3F4",
+    symbolColor: "#A6A3F4",
+    tagColor: "#E7B369",
+  },
+  liminar: {
+    labelColor: "#E7BF92",
+    nodeBorder: "#0E0705",
+    selectedBorder: "#E7BF92",
+    edgeColor: "#6B5040",
+    edgeHighlight: "#E1985E",
+    symbolColor: "#E1985E",
+    tagColor: "#DD7E61",
+  },
+  pergaminho: {
+    labelColor: "#271D16",
+    nodeBorder: "#FDFAF4",
+    selectedBorder: "#494E9C",
+    edgeColor: "#9B9084",
+    edgeHighlight: "#494E9C",
+    symbolColor: "#494E9C",
+    tagColor: "#A9531E",
+  },
+};
+
 @Component({
   selector: "oneiros-cooccurrence-graph",
   standalone: true,
-  imports: [NgClass, TranslocoPipe],
+  imports: [NgClass, TranslocoPipe, EmptyStateComponent],
   template: `
-    <section class="flex flex-col gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-6">
+    <section class="flex flex-col gap-4 rounded-organic-lg border border-border-subtle bg-surface p-5 sm:p-6">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div class="flex flex-col gap-1">
-          <h2 class="text-lg font-semibold text-slate-100">{{ "analytics.graph" | transloco }}</h2>
-          <p class="text-xs text-slate-400">{{ "analytics.graphSubtitle" | transloco }}</p>
+          <h2 class="oneiros-prose-title text-lg font-semibold text-primary">{{ "analytics.graph" | transloco }}</h2>
+          <p class="text-xs text-secondary">{{ "analytics.graphSubtitle" | transloco }}</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <span class="text-xs text-slate-400">
+          <span class="text-xs text-secondary">
             {{ "analytics.nodesCount" | transloco: { count: filteredGraph().nodes.length } }} ·
             {{ "analytics.edgesCount" | transloco: { count: filteredGraph().edges.length } }}
           </span>
           <button
             type="button"
-            class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+            class="min-h-11 rounded-organic-sm border border-border-subtle bg-elevated px-3.5 py-2 text-xs font-medium text-primary transition-colors hover:border-accent-primary/60 disabled:cursor-not-allowed disabled:opacity-40"
             [disabled]="filteredGraph().nodes.length === 0"
             (click)="onFitGraph()">
             {{ "analytics.fitGraph" | transloco }}
@@ -39,7 +83,7 @@ import {
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle/70 pt-4">
         <div
           class="flex flex-wrap items-center gap-2"
           role="group"
@@ -48,19 +92,19 @@ import {
             <button
               type="button"
               [attr.data-testid]="'graph-filter-' + nodeType"
-              class="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors"
+              class="inline-flex min-h-11 items-center gap-2 rounded-organic-sm border px-3.5 py-2 text-xs font-medium transition-colors"
               [ngClass]="{
-                'border-indigo-500 bg-indigo-600/20 text-indigo-100': isNodeTypeActive(nodeType),
-                'border-slate-700 bg-slate-950 text-slate-400 hover:bg-slate-800': !isNodeTypeActive(nodeType),
+                'border-accent-primary bg-accent-primary/15 text-primary': isNodeTypeActive(nodeType),
+                'border-border-subtle bg-elevated/60 text-secondary hover:bg-elevated': !isNodeTypeActive(nodeType),
               }"
               [attr.aria-pressed]="isNodeTypeActive(nodeType)"
               (click)="onToggleNodeType(nodeType)">
               <span
                 class="h-2.5 w-2.5 shrink-0 rounded-full"
                 [ngClass]="{
-                  'bg-indigo-500': nodeType === 'SYMBOL',
-                  'bg-slate-400': nodeType === 'EMOTION',
-                  'bg-emerald-500': nodeType === 'TAG',
+                  'bg-accent-primary': nodeType === 'SYMBOL',
+                  'bg-secondary': nodeType === 'EMOTION',
+                  'bg-accent-warm': nodeType === 'TAG',
                 }"></span>
               <span>{{ "analytics.nodeTypes." + nodeType | transloco }}</span>
             </button>
@@ -71,7 +115,7 @@ import {
           <button
             type="button"
             data-testid="graph-clear-selection"
-            class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:bg-slate-800"
+            class="min-h-11 rounded-organic-sm border border-border-subtle bg-elevated px-3.5 py-2 text-xs font-medium text-secondary transition-colors hover:text-primary"
             (click)="onClearSelection()">
             {{ "analytics.clearSelection" | transloco }}
           </button>
@@ -79,79 +123,82 @@ import {
       </div>
 
       @if (loading()) {
-        <p class="py-16 text-center text-sm text-slate-400">{{ "common.loading" | transloco }}</p>
+        <p class="py-16 text-center text-sm text-secondary">{{ "common.loading" | transloco }}</p>
       } @else if (filteredGraph().nodes.length === 0) {
-        <p
-          class="rounded-xl border border-dashed border-slate-800 py-14 text-center text-sm text-slate-400"
-          data-testid="graph-empty-state">
-          {{ "analytics.emptyGraph" | transloco }}
-        </p>
+        <div data-testid="graph-empty-state">
+          <oneiros-empty-state
+            illustration="constellation"
+            [title]="'analytics.emptyGraph' | transloco"
+            [description]="'emptyStates.constellation.description' | transloco"
+            [actionLabel]="'emptyStates.constellation.action' | transloco"
+            (actionClick)="onExploreEntries()" />
+        </div>
       } @else {
         <div class="grid gap-4 lg:grid-cols-3">
           <div
             #graphContainer
             data-testid="cytoscape-canvas"
-            class="h-[26rem] w-full rounded-xl border border-slate-800 bg-slate-950/90 lg:col-span-2"></div>
+            class="h-[26rem] w-full rounded-organic-md border border-border-subtle bg-canvas lg:col-span-2"></div>
 
           <aside
-            class="flex flex-col gap-4 rounded-xl border border-slate-800 bg-slate-950/70 p-4"
+            class="flex flex-col gap-4 rounded-organic-md border border-border-subtle bg-elevated/50 p-4"
             data-testid="graph-inspector">
-            <h3 class="text-sm font-semibold text-slate-100">{{ "analytics.inspectorTitle" | transloco }}</h3>
+            <h3 class="text-sm font-semibold text-primary">{{ "analytics.inspectorTitle" | transloco }}</h3>
 
             @if (selectedNode(); as current) {
-              <div class="flex flex-col gap-2 rounded-lg border border-indigo-900/60 bg-indigo-950/30 p-3">
+              <div class="flex flex-col gap-2 rounded-organic-sm border border-accent-primary/40 bg-surface p-3">
                 <div class="flex items-center gap-2">
                   <span class="h-3 w-3 shrink-0 rounded-full" [style.backgroundColor]="resolveColor(current)"></span>
-                  <span class="min-w-0 flex-auto break-words text-sm font-semibold text-slate-100">
+                  <span class="min-w-0 flex-auto break-words text-sm font-semibold text-primary">
                     {{ current.label }}
                   </span>
                 </div>
-                <div class="flex flex-wrap items-center gap-2 text-xs text-slate-300">
-                  <span class="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5">
+                <div class="flex flex-wrap items-center gap-2 text-xs text-secondary">
+                  <span class="rounded-organic-pill border border-border-subtle bg-elevated px-2.5 py-0.5">
                     {{ "analytics.nodeTypes." + current.nodeType | transloco }}
                   </span>
                   @if (current.categoryName) {
-                    <span class="rounded-md border border-slate-800 bg-slate-900 px-2 py-0.5 text-slate-400">
+                    <span class="rounded-organic-pill border border-border-subtle bg-elevated px-2.5 py-0.5">
                       {{ current.categoryName }}
                     </span>
                   }
-                  <span class="text-slate-400">
+                  <span>
                     {{ "analytics.occurrences" | transloco: { count: current.occurrenceCount } }}
                   </span>
                 </div>
               </div>
 
               <div class="flex flex-col gap-2">
-                <h4 class="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                <h4 class="text-xs font-semibold uppercase tracking-wide text-secondary">
                   {{ "analytics.directConnections" | transloco }}
                 </h4>
                 <div class="flex max-h-56 flex-col gap-1.5 overflow-y-auto" data-testid="graph-connections-list">
                   @for (connection of selectedConnections(); track connection.node.referenceId) {
                     <button
                       type="button"
-                      class="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/80 px-3 py-2 text-left text-xs transition-colors hover:border-indigo-500/70 hover:bg-slate-900"
+                      class="flex min-h-11 items-center justify-between gap-2 rounded-organic-sm border border-border-subtle bg-surface px-3 py-2 text-left text-xs transition-colors hover:border-accent-primary/70"
                       (click)="onSelectNode(connection.node.referenceId)">
                       <span class="flex min-w-0 items-center gap-2">
                         <span
                           class="h-2.5 w-2.5 shrink-0 rounded-full"
                           [style.backgroundColor]="resolveColor(connection.node)"></span>
-                        <span class="truncate font-medium text-slate-200">{{ connection.node.label }}</span>
+                        <span class="truncate font-medium text-primary">{{ connection.node.label }}</span>
                       </span>
-                      <span class="shrink-0 text-indigo-300">
+                      <span class="shrink-0 text-accent-primary">
                         {{ "analytics.sharedEntries" | transloco: { count: connection.sharedEntriesCount } }}
                       </span>
                     </button>
                   } @empty {
-                    <p class="text-xs text-slate-500">{{ "analytics.noConnections" | transloco }}</p>
+                    <p class="text-xs text-secondary">{{ "analytics.noConnections" | transloco }}</p>
                   }
                 </div>
               </div>
             } @else {
-              <p class="text-xs leading-relaxed text-slate-400">{{ "analytics.inspectorHint" | transloco }}</p>
+              <p class="text-xs leading-relaxed text-secondary">{{ "analytics.inspectorHint" | transloco }}</p>
             }
 
-            <div class="flex flex-col gap-2 border-t border-slate-800 pt-3">
-              <h4 class="text-xs font-semibold uppercase tracking-wide text-slate-400">
+            <div class="flex flex-col gap-2 border-t border-border-subtle/70 pt-3">
+              <h4 class="text-xs font-semibold uppercase tracking-wide text-secondary">
                 {{ "analytics.visibleElements" | transloco }}
               </h4>
               <div class="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
@@ -159,16 +206,17 @@ import {
                   <button
                     type="button"
                     [attr.data-testid]="'graph-node-chip-' + node.referenceId"
-                    class="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors"
+                    class="inline-flex min-h-11 items-center gap-1.5 rounded-organic-pill border px-3 py-1.5 text-xs transition-colors"
                     [ngClass]="{
-                      'border-indigo-500 bg-indigo-600 text-white': selectedNodeId() === node.referenceId,
-                      'border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800':
+                      'border-accent-primary bg-accent-primary text-canvas font-semibold':
+                        selectedNodeId() === node.referenceId,
+                      'border-border-subtle bg-surface text-primary hover:bg-elevated':
                         selectedNodeId() !== node.referenceId,
                     }"
                     (click)="onSelectNode(node.referenceId)">
                     <span class="h-2 w-2 shrink-0 rounded-full" [style.backgroundColor]="resolveColor(node)"></span>
                     <span>{{ node.label }}</span>
-                    <span class="opacity-70">({{ node.occurrenceCount }})</span>
+                    <span class="opacity-75">({{ node.occurrenceCount }})</span>
                   </button>
                 }
               </div>
@@ -192,6 +240,12 @@ export class CooccurrenceGraphComponent {
 
   activeNodeTypes = signal<GraphNodeType[]>([...GRAPH_NODE_TYPES]);
   selectedNodeId = signal<string | null>(null);
+
+  readonly #themeService = inject(ThemeService);
+  readonly #router = inject(Router);
+  readonly #destroyRef = inject(DestroyRef);
+
+  activePalette = computed<IGraphThemePalette>(() => GRAPH_THEME_PALETTES[this.#themeService.resolvedTheme()]);
 
   filteredGraph = computed<ICooccurrenceGraphDto>(() => {
     const current = this.graph();
@@ -223,7 +277,6 @@ export class CooccurrenceGraphComponent {
   );
 
   #cy: Core | null = null;
-  readonly #destroyRef = inject(DestroyRef);
 
   constructor() {
     this.#destroyRef.onDestroy(() => this.#destroyGraph());
@@ -232,13 +285,14 @@ export class CooccurrenceGraphComponent {
       const container = this.graphContainer()?.nativeElement ?? null;
       const currentGraph = this.filteredGraph();
       const isLoading = this.loading();
+      const palette = this.activePalette();
 
       if (isLoading || currentGraph.nodes.length === 0) {
         this.#destroyGraph();
         return;
       }
 
-      this.#renderGraph(container, currentGraph);
+      this.#renderGraph(container, currentGraph, palette);
       this.#applySelectionHighlight(this.selectedNodeId());
     });
 
@@ -274,7 +328,15 @@ export class CooccurrenceGraphComponent {
     this.#cy?.fit(undefined, 24);
   }
 
+  onExploreEntries(): void {
+    this.#router.navigateByUrl("/entries");
+  }
+
   resolveColor(node: IGraphNodeDto): string {
+    const palette = this.activePalette();
+    if (node.nodeType === "SYMBOL") return palette.symbolColor;
+    if (node.nodeType === "TAG") return palette.tagColor;
+
     return resolveNodeColor(node);
   }
 
@@ -282,7 +344,7 @@ export class CooccurrenceGraphComponent {
     return this.#cy;
   }
 
-  #renderGraph(container: HTMLDivElement | null, graph: ICooccurrenceGraphDto): void {
+  #renderGraph(container: HTMLDivElement | null, graph: ICooccurrenceGraphDto, palette: IGraphThemePalette): void {
     this.#destroyGraph();
 
     const maxOccurrence = Math.max(1, ...graph.nodes.map((node) => node.occurrenceCount));
@@ -295,7 +357,7 @@ export class CooccurrenceGraphComponent {
         nodeType: node.nodeType,
         occurrenceCount: node.occurrenceCount,
         size: calculateNodeDiameter(node.occurrenceCount, maxOccurrence),
-        color: resolveNodeColor(node),
+        color: this.resolveColor(node),
       },
     }));
 
@@ -323,20 +385,20 @@ export class CooccurrenceGraphComponent {
             height: "data(size)",
             "background-color": "data(color)",
             label: "data(label)",
-            color: "#e2e8f0",
+            color: palette.labelColor,
             "font-size": 11,
             "text-valign": "bottom",
             "text-halign": "center",
             "text-margin-y": 6,
             "border-width": 2,
-            "border-color": "#0f172a",
+            "border-color": palette.nodeBorder,
           },
         },
         {
           selector: "node.selected-node",
           style: {
             "border-width": 3,
-            "border-color": "#f8fafc",
+            "border-color": palette.selectedBorder,
           },
         },
         {
@@ -349,7 +411,7 @@ export class CooccurrenceGraphComponent {
           selector: "edge",
           style: {
             width: "data(width)",
-            "line-color": "#64748b",
+            "line-color": palette.edgeColor,
             opacity: 0.55,
             "curve-style": "bezier",
           },
@@ -357,7 +419,7 @@ export class CooccurrenceGraphComponent {
         {
           selector: "edge.highlighted",
           style: {
-            "line-color": "#818cf8",
+            "line-color": palette.edgeHighlight,
             opacity: 0.95,
           },
         },

@@ -1,18 +1,18 @@
 import { DreamSubtype, EntryStatus, EntryType } from "./entry-dto";
 
 export interface IEntryForm {
-  title: string;
+  title: string | null;
   entryType: EntryType;
   dreamSubtype: DreamSubtype | null;
   clarityLevel: number | null;
+  entryStatus?: EntryStatus;
+  version?: number | null;
   occurredAt: string;
   rawNarrative: string;
   freeAssociations: string | null;
   symbolIds: string[];
   emotionIds: string[];
   tagIds: string[];
-  entryStatus?: EntryStatus;
-  version?: number | null;
 }
 
 export interface IQuickEntryForm {
@@ -21,4 +21,19 @@ export interface IQuickEntryForm {
   entryStatus: EntryStatus;
   occurredAt: string;
   rawNarrative: string;
+}
+
+export interface IPatchEntryPayload {
+  title?: string | null;
+  entryType?: EntryType;
+  dreamSubtype?: DreamSubtype | null;
+  clarityLevel?: number | null;
+  entryStatus?: EntryStatus;
+  occurredAt?: string;
+  rawNarrative?: string;
+  freeAssociations?: string | null;
+  symbolIds?: string[];
+  emotionIds?: string[];
+  tagIds?: string[];
+  version?: number | null;
 }

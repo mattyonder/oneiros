@@ -20,6 +20,16 @@ class SymbolTranslocoLoader implements TranslocoLoader {
         close: "Fechar",
         loading: "Carregando...",
       },
+      ui: {
+        clear: "Limpar",
+        close: "Fechar",
+        selectOption: "Selecione",
+        searchOptions: "Buscar",
+        noOptions: "Sem opções",
+      },
+      emptyStates: {
+        taxonomy: { description: "Repertório pessoal." },
+      },
       taxonomy: {
         symbol: {
           searchPlaceholder: "Filtrar símbolos...",
@@ -130,9 +140,13 @@ describe("SymbolListComponent", () => {
     nameInput.value = "Floresta";
     nameInput.dispatchEvent(new Event("input"));
 
-    const categorySelect = element.querySelector("#symbol-category") as HTMLSelectElement;
-    categorySelect.selectedIndex = 1;
-    categorySelect.dispatchEvent(new Event("change"));
+    const categoryTrigger = element.querySelector("#symbol-category") as HTMLButtonElement;
+    categoryTrigger.click();
+    await fixture.whenStable();
+
+    const categoryOption = document.querySelector('[role="option"]') as HTMLElement;
+    categoryOption.click();
+    await fixture.whenStable();
 
     const notesInput = element.querySelector("#symbol-notes") as HTMLTextAreaElement;
     notesInput.value = "Lembra trilhas silenciosas.";

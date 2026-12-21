@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, OnInit, signal } from "@angular/core";
+import { Component, computed, DestroyRef, inject, OnInit, signal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ReactiveFormsModule } from "@angular/forms";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
@@ -8,6 +8,7 @@ import { ModalContentComponent } from "../../../shared/components/modal-content/
 import { PaginationComponent } from "../../../shared/components/pagination/pagination.component";
 import { IPage, PageRequest } from "../../../shared/models/page-dto";
 import { debounceTimeAfterFirst } from "../../../shared/rxjs/debounce-time-after-first.operator";
+import { EmptyStateComponent, InputTextComponent, ISelectOption, SelectDropdownComponent } from "../../../shared/ui";
 import { ParamsSubjectBuilder } from "../../../shared/utils/params.util";
 import { ISymbolCategoryDto } from "../symbol-categories/models/symbol-category-dto";
 import { SymbolCategoryService } from "../symbol-categories/symbol-category.service";
@@ -19,31 +20,44 @@ import { SymbolService } from "./symbol.service";
 @Component({
   selector: "oneiros-symbol-list",
   standalone: true,
-  imports: [ReactiveFormsModule, TranslocoPipe, ModalContentComponent, PaginationComponent, SymbolFormComponent],
+  imports: [
+    ReactiveFormsModule,
+    TranslocoPipe,
+    ModalContentComponent,
+    PaginationComponent,
+    EmptyStateComponent,
+    InputTextComponent,
+    SelectDropdownComponent,
+    SymbolFormComponent,
+  ],
   template: `
     <div class="flex flex-col gap-4">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex flex-1 flex-col gap-2.5 sm:flex-row sm:items-center">
-          <input
-            type="search"
-            [formControl]="searchControl"
-            class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:max-w-xs"
-            [placeholder]="'taxonomy.symbol.searchPlaceholder' | transloco" />
+          <div class="w-full sm:max-w-xs">
+            <oneiros-input-text
+              inputId="symbol-search"
+              type="search"
+              leadingIcon="search"
+              [clearable]="true"
+              [formControl]="searchControl"
+              [placeholder]="'taxonomy.symbol.searchPlaceholder' | transloco" />
+          </div>
 
-          <select
-            [formControl]="categoryFilterControl"
-            class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:max-w-xs"
-            [attr.aria-label]="'taxonomy.symbol.filterCategory' | transloco">
-            <option [ngValue]="null">{{ "taxonomy.symbol.allCategories" | transloco }}</option>
-            @for (category of categories(); track category.id) {
-              <option [ngValue]="category.id">{{ category.name }}</option>
-            }
-          </select>
+          <div class="w-full sm:max-w-xs">
+            <oneiros-select-dropdown
+              inputId="symbol-category-filter"
+              [formControl]="categoryFilterControl"
+              [placeholder]="'taxonomy.symbol.allCategories' | transloco"
+              [options]="categoryOptions()"
+              [searchable]="true"
+              [clearable]="true" />
+          </div>
         </div>
 
         <button
           type="button"
-          class="inline-flex shrink-0 items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
+          class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-organic-sm bg-accent-primary px-4 py-2 text-sm font-semibold text-canvas transition-opacity hover:opacity-90"
           (click)="openModal()">
           {{ "taxonomy.symbol.add" | transloco }}
         </button>
@@ -53,18 +67,19 @@ import { SymbolService } from "./symbol.service";
         <div class="flex flex-col gap-2.5">
           @for (symbol of symbolsPage()?.content ?? []; track symbol.id) {
             <article
-              class="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4 sm:flex-row sm:items-start sm:justify-between">
+              class="flex flex-col gap-3 rounded-organic-md border border-border-subtle bg-surface p-4 sm:flex-row sm:items-start sm:justify-between">
               <div class="min-w-0 flex-auto">
                 <div class="flex flex-wrap items-center gap-2">
-                  <h3 class="break-words text-sm font-semibold text-slate-100">{{ symbol.name }}</h3>
+                  <h3 class="break-words text-sm font-semibold text-primary">{{ symbol.name }}</h3>
                   @if (symbol.categoryName) {
-                    <span class="rounded-md border border-slate-700 bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
+                    <span
+                      class="rounded-organic-pill border border-border-subtle bg-elevated px-2.5 py-0.5 text-xs text-secondary">
                       {{ symbol.categoryName }}
                     </span>
                   }
                 </div>
                 @if (symbol.personalNotes) {
-                  <p class="mt-1.5 whitespace-pre-line break-words text-xs text-slate-400">
+                  <p class="oneiros-prose-associations mt-1.5 whitespace-pre-line break-words text-secondary">
                     {{ symbol.personalNotes }}
                   </p>
                 }
@@ -73,13 +88,13 @@ import { SymbolService } from "./symbol.service";
               <div class="flex shrink-0 items-center gap-2">
                 <button
                   type="button"
-                  class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:bg-slate-800"
+                  class="min-h-11 rounded-organic-sm border border-border-subtle bg-elevated/60 px-3.5 py-2 text-xs font-medium text-primary transition-colors hover:bg-elevated"
                   (click)="openModal(symbol)">
                   {{ "common.edit" | transloco }}
                 </button>
                 <button
                   type="button"
-                  class="rounded-lg border border-rose-800/80 px-3 py-1.5 text-xs font-medium text-rose-300 transition-colors hover:bg-rose-950 disabled:cursor-not-allowed disabled:opacity-50"
+                  class="min-h-11 rounded-organic-sm border border-status-error/45 bg-status-error-bg px-3.5 py-2 text-xs font-medium text-status-error transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                   [disabled]="deletingId() === symbol.id"
                   (click)="onDelete(symbol)">
                   {{ "common.delete" | transloco }}
@@ -87,9 +102,12 @@ import { SymbolService } from "./symbol.service";
               </div>
             </article>
           } @empty {
-            <p class="rounded-xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">
-              {{ "taxonomy.symbol.empty" | transloco }}
-            </p>
+            <oneiros-empty-state
+              illustration="labyrinth"
+              [title]="'taxonomy.symbol.empty' | transloco"
+              [description]="'emptyStates.taxonomy.description' | transloco"
+              [actionLabel]="'taxonomy.symbol.add' | transloco"
+              (actionClick)="openModal()" />
           }
         </div>
 
@@ -97,7 +115,7 @@ import { SymbolService } from "./symbol.service";
           <oneiros-pagination [page]="page" (pageChange)="onChangePage($event)" />
         }
       } @else {
-        <p class="py-8 text-center text-sm text-slate-400">{{ "common.loading" | transloco }}</p>
+        <p class="py-8 text-center text-sm text-secondary">{{ "common.loading" | transloco }}</p>
       }
     </div>
 
@@ -125,6 +143,13 @@ export class SymbolListComponent extends BaseComponent implements OnInit {
   deletingId = signal<string | null>(null);
   modalOpen = signal<boolean>(false);
   selectedSymbol = signal<ISymbolDto | null>(null);
+
+  categoryOptions = computed<ISelectOption<string>[]>(() =>
+    this.categories().map((category) => ({
+      value: category.id,
+      label: category.name,
+    }))
+  );
 
   searchControl = this.fb.control<string | null>(null);
   categoryFilterControl = this.fb.control<string | null>(null);

@@ -86,6 +86,7 @@ export class SegmentedControlComponent<T = string> implements ControlValueAccess
   label = input<string | null>(null);
   ariaLabel = input<string | null>(null);
   options = input<readonly ISegmentedOption<T>[]>([]);
+  valueInput = input<T | null | undefined>(undefined, { alias: "value" });
   hint = input<string | null>(null);
   error = input<string | null>(null);
   required = input<boolean, unknown>(false, { transform: booleanAttribute });
@@ -97,7 +98,10 @@ export class SegmentedControlComponent<T = string> implements ControlValueAccess
   segmentButtons = viewChildren<ElementRef<HTMLButtonElement>>("segmentBtn");
 
   #value = signal<T | null>(null);
-  value = this.#value.asReadonly();
+  value = computed<T | null>(() => {
+    const bound = this.valueInput();
+    return bound !== undefined ? bound : this.#value();
+  });
 
   #cvaDisabled = signal<boolean>(false);
   isDisabled = computed<boolean>(() => this.disabled() || this.#cvaDisabled());
@@ -133,7 +137,7 @@ export class SegmentedControlComponent<T = string> implements ControlValueAccess
   }
 
   isTabbable(option: ISegmentedOption<T>, index: number): boolean {
-    const current = this.#value();
+    const current = this.value();
     if (current !== null) return current === option.value;
 
     const firstEnabledIndex = this.options().findIndex((item) => !item.disabled);
@@ -156,7 +160,7 @@ export class SegmentedControlComponent<T = string> implements ControlValueAccess
     const enabledIndexes = opts.map((opt, index) => (opt.disabled ? -1 : index)).filter((index) => index >= 0);
     if (enabledIndexes.length === 0) return;
 
-    const activeIdx = opts.findIndex((opt) => opt.value === this.#value());
+    const activeIdx = opts.findIndex((opt) => opt.value === this.value());
     const enabledPos = enabledIndexes.indexOf(activeIdx);
     let nextEnabledPos = -1;
 

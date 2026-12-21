@@ -1,6 +1,6 @@
-import { NgClass } from "@angular/common";
+import { HttpErrorResponse } from "@angular/common/http";
 import { Component, computed, DestroyRef, inject, OnInit, signal } from "@angular/core";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { ReactiveFormsModule, Validators } from "@angular/forms";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
@@ -9,7 +9,22 @@ import { BaseComponent } from "../../../shared/base.component";
 import { ModalContentComponent } from "../../../shared/components/modal-content/modal-content.component";
 import { PageRequest } from "../../../shared/models/page-dto";
 import { FormGroupOf } from "../../../shared/types/form-group-of.type";
+import {
+  EmotionQuadrant,
+  EmotionQuadrantPickerComponent,
+  IEmotionItem,
+  InputDateComponent,
+  InputTextComponent,
+  ISegmentedOption,
+  ISelectOption,
+  MultiSelectChipsComponent,
+  ScaleSelectorComponent,
+  SegmentedControlComponent,
+  SelectDropdownComponent,
+  TextareaEditorialComponent,
+} from "../../../shared/ui";
 import { CustomValidators } from "../../../shared/utils/custom-validators.util";
+import { formatLocalIsoDate } from "../../../shared/utils/local-date.util";
 import { EmotionFormComponent } from "../../taxonomy/emotions/emotion-form/emotion-form.component";
 import { EmotionService } from "../../taxonomy/emotions/emotion.service";
 import { IEmotionDto } from "../../taxonomy/emotions/models/emotion-dto";
@@ -23,7 +38,7 @@ import { ITagDto } from "../../taxonomy/tags/models/tag-dto";
 import { TagFormComponent } from "../../taxonomy/tags/tag-form/tag-form.component";
 import { TagService } from "../../taxonomy/tags/tag.service";
 import { EntryService } from "../entry.service";
-import { CLARITY_LEVELS, DREAM_SUBTYPES, EntryType, IEntryDto } from "../models/entry-dto";
+import { DREAM_SUBTYPES, DreamSubtype, EntryStatus, EntryType, IEntryDto } from "../models/entry-dto";
 import { IEntryForm } from "../models/entry-form";
 
 type InlineModalType = "category" | "symbol" | "emotion" | "tag";
@@ -32,11 +47,18 @@ type InlineModalType = "category" | "symbol" | "emotion" | "tag";
   selector: "oneiros-entry-form",
   standalone: true,
   imports: [
-    NgClass,
     ReactiveFormsModule,
     RouterLink,
     TranslocoPipe,
     ModalContentComponent,
+    EmotionQuadrantPickerComponent,
+    InputDateComponent,
+    InputTextComponent,
+    MultiSelectChipsComponent,
+    ScaleSelectorComponent,
+    SegmentedControlComponent,
+    SelectDropdownComponent,
+    TextareaEditorialComponent,
     SymbolCategoryFormComponent,
     SymbolFormComponent,
     EmotionFormComponent,
@@ -46,308 +68,200 @@ type InlineModalType = "category" | "symbol" | "emotion" | "tag";
     <section class="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <header class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex flex-col gap-1">
-          <h1 class="text-2xl font-semibold tracking-tight text-slate-100">
+          <h1 class="oneiros-prose-title text-2xl font-semibold text-primary">
             {{ (isEditMode() ? "entry.editTitle" : "entry.createTitle") | transloco }}
           </h1>
-          <p class="text-sm text-slate-400">
+          <p class="text-sm text-secondary">
             {{ "entry.formSubtitle" | transloco }}
           </p>
         </div>
 
         <a
-          class="inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-700 px-3.5 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-800"
+          class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-organic-sm border border-border-subtle bg-surface px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-elevated"
           routerLink="/entries">
           {{ "common.back" | transloco }}
         </a>
       </header>
 
+      @if (versionConflict()) {
+        <div
+          role="alert"
+          data-testid="entry-version-conflict-alert"
+          class="flex flex-col gap-3 rounded-organic-lg border border-status-warning/60 bg-status-warning-bg p-5 text-status-warning sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex flex-col gap-1">
+            <h2 class="text-sm font-semibold">{{ "entry.versionConflictTitle" | transloco }}</h2>
+            <p class="text-xs leading-relaxed">{{ "entry.versionConflictDescription" | transloco }}</p>
+          </div>
+
+          <button
+            type="button"
+            data-testid="reload-latest-entry"
+            class="min-h-11 shrink-0 rounded-organic-sm border border-status-warning/70 bg-surface px-4 py-2 text-xs font-semibold text-primary transition-colors hover:bg-elevated"
+            (click)="onReloadLatest()">
+            {{ "entry.reloadLatest" | transloco }}
+          </button>
+        </div>
+      }
+
       @if (initialLoading()) {
-        <p class="py-12 text-center text-sm text-slate-400">{{ "common.loading" | transloco }}</p>
+        <p class="py-12 text-center text-sm text-secondary">{{ "common.loading" | transloco }}</p>
       } @else {
         <form class="flex flex-col gap-6" [formGroup]="entryFg" (ngSubmit)="onSubmit()">
-          <div class="grid gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-6 sm:grid-cols-2">
-            <div class="flex flex-col gap-1.5 sm:col-span-2">
-              <label class="text-sm font-medium text-slate-200" for="entry-title">
-                {{ "entry.title" | transloco }}
-              </label>
-              <input
-                id="entry-title"
-                type="text"
+          <div class="grid gap-4 rounded-organic-lg border border-border-subtle bg-surface p-5 sm:grid-cols-2 sm:p-6">
+            <div class="sm:col-span-2">
+              <oneiros-input-text
+                inputId="entry-title"
                 formControlName="title"
-                class="w-full rounded-lg border bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                [ngClass]="{
-                  'border-rose-500': !!errorHandler.showErrorMessageForKey(entryFg, 'title'),
-                  'border-slate-700': !errorHandler.showErrorMessageForKey(entryFg, 'title'),
-                }"
-                [placeholder]="'entry.titlePlaceholder' | transloco" />
-              @if (errorHandler.showErrorMessageForKey(entryFg, "title"); as titleError) {
-                <span class="text-xs text-rose-400" role="alert">{{ titleError }}</span>
-              }
+                [maxLength]="200"
+                [showCounter]="true"
+                [clearable]="true"
+                [label]="'entry.titleOptional' | transloco"
+                [placeholder]="'entry.titlePlaceholder' | transloco"
+                [error]="errorHandler.showErrorMessageForKey(entryFg, 'title')" />
             </div>
 
-            <div class="flex flex-col gap-1.5 sm:col-span-2">
-              <span class="text-sm font-medium text-slate-200">{{ "entry.entryType" | transloco }}</span>
-              <div class="grid grid-cols-2 gap-2.5" role="group">
-                <button
-                  type="button"
-                  data-testid="entry-type-dream"
-                  class="rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors"
-                  [ngClass]="{
-                    'border-indigo-500 bg-indigo-600 text-white': isDream(),
-                    'border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800': !isDream(),
-                  }"
-                  [attr.aria-pressed]="isDream()"
-                  (click)="onSelectEntryType('DREAM')">
-                  {{ "entry.dream" | transloco }}
-                </button>
-                <button
-                  type="button"
-                  data-testid="entry-type-reflection"
-                  class="rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors"
-                  [ngClass]="{
-                    'border-indigo-500 bg-indigo-600 text-white': !isDream(),
-                    'border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800': isDream(),
-                  }"
-                  [attr.aria-pressed]="!isDream()"
-                  (click)="onSelectEntryType('REFLECTION')">
-                  {{ "entry.reflection" | transloco }}
-                </button>
-              </div>
+            <div class="flex flex-col gap-1.5">
+              <span class="text-sm font-medium text-primary">{{ "entry.entryType" | transloco }}</span>
+              <oneiros-segmented-control
+                data-testid="entry-type-segmented"
+                formControlName="entryType"
+                [options]="entryTypeOptions()"
+                [ariaLabel]="'entry.entryType' | transloco" />
             </div>
 
-            <div class="flex flex-col gap-1.5 sm:col-span-2">
-              <label class="text-sm font-medium text-slate-200" for="entry-occurred-at">
-                {{ "entry.occurredAt" | transloco }}
-              </label>
-              <input
-                id="entry-occurred-at"
-                type="date"
+            <div class="flex flex-col gap-1.5">
+              <span class="text-sm font-medium text-primary">{{ "entry.status" | transloco }}</span>
+              <oneiros-segmented-control
+                data-testid="entry-status-segmented"
+                formControlName="entryStatus"
+                [options]="entryStatusOptions()"
+                [ariaLabel]="'entry.status' | transloco" />
+            </div>
+
+            <div class="sm:col-span-2">
+              <oneiros-input-date
+                inputId="entry-occurred-at"
                 formControlName="occurredAt"
-                class="w-full rounded-lg border bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                [ngClass]="{
-                  'border-rose-500': !!errorHandler.showErrorMessageForKey(entryFg, 'occurredAt'),
-                  'border-slate-700': !errorHandler.showErrorMessageForKey(entryFg, 'occurredAt'),
-                }" />
-              @if (errorHandler.showErrorMessageForKey(entryFg, "occurredAt"); as occurredAtError) {
-                <span class="text-xs text-rose-400" role="alert">{{ occurredAtError }}</span>
-              }
+                [label]="'entry.occurredAt' | transloco"
+                [error]="errorHandler.showErrorMessageForKey(entryFg, 'occurredAt')"
+                [required]="true" />
             </div>
 
             @if (isDream()) {
-              <div class="flex flex-col gap-1.5" data-testid="dream-subtype-field">
-                <label class="text-sm font-medium text-slate-200" for="entry-dream-subtype">
-                  {{ "entry.dreamSubtype" | transloco }}
-                </label>
-                <select
-                  id="entry-dream-subtype"
+              <div data-testid="dream-only-fields" class="grid gap-4 sm:col-span-2 sm:grid-cols-2">
+                <oneiros-select-dropdown
+                  inputId="entry-dream-subtype"
                   formControlName="dreamSubtype"
-                  class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                  <option [ngValue]="null">{{ "entry.selectDreamSubtype" | transloco }}</option>
-                  @for (subtype of dreamSubtypes; track subtype) {
-                    <option [ngValue]="subtype">{{ "entry.subtypes." + subtype | transloco }}</option>
-                  }
-                </select>
-              </div>
+                  [label]="'entry.dreamSubtype' | transloco"
+                  [placeholder]="'entry.selectDreamSubtype' | transloco"
+                  [options]="dreamSubtypeOptions()"
+                  [clearable]="true" />
 
-              <div class="flex flex-col gap-1.5" data-testid="clarity-level-field">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-sm font-medium text-slate-200">{{ "entry.clarityLevel" | transloco }}</span>
-                  @if (entryFg.controls.clarityLevel.value !== null) {
-                    <button
-                      type="button"
-                      class="text-xs text-slate-400 underline hover:text-slate-200"
-                      (click)="onSelectClarityLevel(null)">
-                      {{ "entry.clearClarity" | transloco }}
-                    </button>
-                  }
-                </div>
-                <div class="flex items-center gap-2">
-                  @for (level of clarityLevels; track level) {
-                    <button
-                      type="button"
-                      class="flex-1 rounded-lg border py-2 text-sm font-medium transition-colors"
-                      [ngClass]="{
-                        'border-indigo-500 bg-indigo-600 text-white': entryFg.controls.clarityLevel.value === level,
-                        'border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800':
-                          entryFg.controls.clarityLevel.value !== level,
-                      }"
-                      [attr.aria-pressed]="entryFg.controls.clarityLevel.value === level"
-                      (click)="onSelectClarityLevel(level)">
-                      {{ level }}
-                    </button>
-                  }
-                </div>
-                <span class="text-xs text-slate-400">{{ "entry.clarityScaleHint" | transloco }}</span>
-                @if (errorHandler.showErrorMessageForKey(entryFg, "clarityLevel"); as clarityError) {
-                  <span class="text-xs text-rose-400" role="alert">{{ clarityError }}</span>
-                }
+                <oneiros-scale-selector
+                  inputId="entry-clarity-level"
+                  formControlName="clarityLevel"
+                  [label]="'entry.clarityLevel' | transloco"
+                  [hint]="'entry.clarityScaleHint' | transloco"
+                  [min]="1"
+                  [max]="5"
+                  [clearable]="true" />
               </div>
             }
           </div>
 
-          <section
-            class="flex flex-col gap-2.5 rounded-2xl border border-slate-800 bg-slate-900/70 p-6"
-            data-testid="raw-narrative-block">
-            <div class="flex flex-col gap-1">
-              <label class="text-base font-semibold text-slate-100" for="entry-raw-narrative">
-                {{ "entry.rawNarrative" | transloco }}
-              </label>
-              <p class="text-xs text-slate-400">{{ "entry.rawNarrativeHint" | transloco }}</p>
-            </div>
-            <textarea
-              id="entry-raw-narrative"
-              rows="6"
+          <div class="flex flex-col gap-3 rounded-organic-lg border border-border-subtle bg-surface p-5 sm:p-6">
+            <oneiros-textarea-editorial
+              inputId="entry-raw-narrative"
               formControlName="rawNarrative"
-              class="w-full rounded-lg border bg-slate-950 px-3.5 py-2.5 text-sm leading-relaxed text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              [ngClass]="{
-                'border-rose-500': !!errorHandler.showErrorMessageForKey(entryFg, 'rawNarrative'),
-                'border-slate-700': !errorHandler.showErrorMessageForKey(entryFg, 'rawNarrative'),
-              }"
-              [placeholder]="'entry.rawNarrativePlaceholder' | transloco"></textarea>
-            @if (errorHandler.showErrorMessageForKey(entryFg, "rawNarrative"); as narrativeError) {
-              <span class="text-xs text-rose-400" role="alert">{{ narrativeError }}</span>
-            }
-          </section>
+              [label]="'entry.rawNarrative' | transloco"
+              [hint]="'entry.rawNarrativeHint' | transloco"
+              [placeholder]="'entry.rawNarrativePlaceholder' | transloco"
+              [minRows]="6"
+              [autoResize]="true"
+              [required]="true"
+              [error]="errorHandler.showErrorMessageForKey(entryFg, 'rawNarrative')" />
+          </div>
 
-          <section
-            class="flex flex-col gap-2.5 rounded-2xl border border-indigo-900/60 bg-slate-900/50 p-6"
-            data-testid="free-associations-block">
-            <div class="flex flex-col gap-1">
-              <label class="text-base font-semibold text-indigo-200" for="entry-free-associations">
-                {{ "entry.freeAssociations" | transloco }}
-              </label>
-              <p class="text-xs text-slate-400">{{ "entry.freeAssociationsHint" | transloco }}</p>
-            </div>
-            <textarea
-              id="entry-free-associations"
-              rows="4"
+          <div
+            class="flex flex-col gap-3 rounded-organic-lg border border-accent-primary/35 bg-surface/90 p-5 sm:p-6"
+            data-testid="free-associations-section">
+            <oneiros-textarea-editorial
+              inputId="entry-free-associations"
               formControlName="freeAssociations"
-              class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm leading-relaxed text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              [placeholder]="'entry.freeAssociationsPlaceholder' | transloco"></textarea>
-          </section>
+              [label]="'entry.freeAssociations' | transloco"
+              [hint]="'entry.freeAssociationsHint' | transloco"
+              [placeholder]="'entry.freeAssociationsPlaceholder' | transloco"
+              [minRows]="4"
+              [autoResize]="true" />
+          </div>
 
-          <section class="flex flex-col gap-5 rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-            <div class="flex flex-col gap-1">
-              <h2 class="text-base font-semibold text-slate-100">{{ "entry.taxonomySection" | transloco }}</h2>
-              <p class="text-xs text-slate-400">{{ "entry.taxonomySectionHint" | transloco }}</p>
+          <section class="flex flex-col gap-5 rounded-organic-lg border border-border-subtle bg-surface p-5 sm:p-6">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div class="flex flex-col gap-1">
+                <h2 class="oneiros-prose-title text-base font-semibold text-primary">
+                  {{ "entry.taxonomySection" | transloco }}
+                </h2>
+                <p class="text-xs text-secondary">{{ "entry.taxonomySectionHint" | transloco }}</p>
+              </div>
+
+              <button
+                type="button"
+                data-testid="inline-add-category"
+                class="min-h-11 shrink-0 rounded-organic-sm border border-border-subtle bg-elevated px-3.5 py-2 text-xs font-medium text-primary transition-colors hover:border-accent-primary/60"
+                (click)="openInlineModal('category')">
+                + {{ "entry.inlineAddCategory" | transloco }}
+              </button>
             </div>
 
-            <div class="flex flex-col gap-2.5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-sm font-medium text-slate-200">{{ "taxonomy.symbols" | transloco }}</span>
-                <div class="flex items-center gap-2">
-                  <button
-                    type="button"
-                    data-testid="inline-add-category"
-                    class="rounded-md border border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-300 transition-colors hover:bg-slate-800"
-                    (click)="openInlineModal('category')">
-                    + {{ "entry.inlineAddCategory" | transloco }}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="inline-add-symbol"
-                    class="rounded-md border border-indigo-700/80 bg-indigo-950/50 px-2.5 py-1 text-xs font-medium text-indigo-200 transition-colors hover:bg-indigo-900/60"
-                    (click)="openInlineModal('symbol')">
-                    + {{ "entry.inlineAddSymbol" | transloco }}
-                  </button>
-                </div>
-              </div>
-
-              <div class="flex flex-wrap gap-2">
-                @for (symbol of symbols(); track symbol.id) {
-                  <button
-                    type="button"
-                    class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors"
-                    [ngClass]="{
-                      'border-indigo-500 bg-indigo-600 text-white': isSymbolSelected(symbol.id),
-                      'border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800': !isSymbolSelected(symbol.id),
-                    }"
-                    [attr.aria-pressed]="isSymbolSelected(symbol.id)"
-                    (click)="onToggleSymbol(symbol.id)">
-                    <span>{{ symbol.name }}</span>
-                    @if (symbol.categoryName) {
-                      <span class="opacity-70">({{ symbol.categoryName }})</span>
-                    }
-                  </button>
-                } @empty {
-                  <span class="text-xs text-slate-500">{{ "entry.noSymbols" | transloco }}</span>
-                }
-              </div>
+            <div class="flex flex-col gap-2 border-t border-border-subtle/70 pt-4">
+              <oneiros-multi-select-chips
+                inputId="entry-symbols"
+                data-testid="entry-symbols-chips"
+                formControlName="symbolIds"
+                [label]="'taxonomy.symbols' | transloco"
+                [placeholder]="'taxonomy.symbol.searchPlaceholder' | transloco"
+                [options]="symbolOptions()"
+                [allowCreate]="true"
+                (createOption)="onCreateInlineSymbol($event)" />
             </div>
 
-            <div class="flex flex-col gap-2.5 border-t border-slate-800 pt-4">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-sm font-medium text-slate-200">{{ "taxonomy.emotions" | transloco }}</span>
-                <button
-                  type="button"
-                  data-testid="inline-add-emotion"
-                  class="rounded-md border border-indigo-700/80 bg-indigo-950/50 px-2.5 py-1 text-xs font-medium text-indigo-200 transition-colors hover:bg-indigo-900/60"
-                  (click)="openInlineModal('emotion')">
-                  + {{ "entry.inlineAddEmotion" | transloco }}
-                </button>
-              </div>
-
-              <div class="flex flex-wrap gap-2">
-                @for (emotion of emotions(); track emotion.id) {
-                  <button
-                    type="button"
-                    class="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors"
-                    [ngClass]="{
-                      'border-indigo-500 bg-indigo-600 text-white': isEmotionSelected(emotion.id),
-                      'border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800': !isEmotionSelected(emotion.id),
-                    }"
-                    [attr.aria-pressed]="isEmotionSelected(emotion.id)"
-                    (click)="onToggleEmotion(emotion.id)">
-                    <span class="h-2.5 w-2.5 shrink-0 rounded-full" [style.backgroundColor]="emotion.colorHex"></span>
-                    <span>{{ emotion.name }}</span>
-                  </button>
-                } @empty {
-                  <span class="text-xs text-slate-500">{{ "entry.noEmotions" | transloco }}</span>
-                }
-              </div>
+            <div class="flex flex-col gap-2 border-t border-border-subtle/70 pt-4">
+              <oneiros-emotion-quadrant-picker
+                inputId="entry-emotions"
+                data-testid="entry-emotions-picker"
+                formControlName="emotionIds"
+                [label]="'taxonomy.emotions' | transloco"
+                [emotions]="emotionItems()"
+                [multiple]="true"
+                [allowQuickCreate]="true"
+                [allowImportPresets]="true"
+                (quickCreate)="onQuickCreateEmotion($event)"
+                (importPresets)="onImportEmotionPresets()" />
             </div>
 
-            <div class="flex flex-col gap-2.5 border-t border-slate-800 pt-4">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-sm font-medium text-slate-200">{{ "taxonomy.tags" | transloco }}</span>
-                <button
-                  type="button"
-                  data-testid="inline-add-tag"
-                  class="rounded-md border border-indigo-700/80 bg-indigo-950/50 px-2.5 py-1 text-xs font-medium text-indigo-200 transition-colors hover:bg-indigo-900/60"
-                  (click)="openInlineModal('tag')">
-                  + {{ "entry.inlineAddTag" | transloco }}
-                </button>
-              </div>
-
-              <div class="flex flex-wrap gap-2">
-                @for (tag of tags(); track tag.id) {
-                  <button
-                    type="button"
-                    class="inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors"
-                    [ngClass]="{
-                      'border-indigo-500 bg-indigo-600 text-white': isTagSelected(tag.id),
-                      'border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800': !isTagSelected(tag.id),
-                    }"
-                    [attr.aria-pressed]="isTagSelected(tag.id)"
-                    (click)="onToggleTag(tag.id)">
-                    <span>#{{ tag.name }}</span>
-                  </button>
-                } @empty {
-                  <span class="text-xs text-slate-500">{{ "entry.noTags" | transloco }}</span>
-                }
-              </div>
+            <div class="flex flex-col gap-2 border-t border-border-subtle/70 pt-4">
+              <oneiros-multi-select-chips
+                inputId="entry-tags"
+                data-testid="entry-tags-chips"
+                formControlName="tagIds"
+                [label]="'taxonomy.tags' | transloco"
+                [placeholder]="'taxonomy.tag.searchPlaceholder' | transloco"
+                [options]="tagOptions()"
+                [allowCreate]="true"
+                (createOption)="onCreateInlineTag($event)" />
             </div>
           </section>
 
           <div class="flex items-center justify-end gap-3">
             <a
-              class="rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-800"
+              class="inline-flex min-h-11 items-center rounded-organic-sm border border-border-subtle bg-surface px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-elevated"
               routerLink="/entries">
               {{ "common.cancel" | transloco }}
             </a>
             <button
               type="submit"
-              class="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+              data-testid="submit-entry"
+              class="min-h-11 rounded-organic-md bg-accent-primary px-6 py-2.5 text-sm font-semibold text-canvas transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               [disabled]="loading()">
               @if (loading()) {
                 {{ "common.loading" | transloco }}
@@ -360,26 +274,33 @@ type InlineModalType = "category" | "symbol" | "emotion" | "tag";
       }
     </section>
 
-    @if (inlineModalOpen() && inlineModal(); as modalType) {
+    @if (inlineModalOpen() && inlineModal(); as activeModal) {
       <oneiros-modal-content
         [title]="inlineModalTitleKey() | transloco"
         [(open)]="inlineModalOpen"
         (closedModal)="closeInlineModal()">
-        @switch (modalType) {
+        @switch (activeModal) {
           @case ("category") {
-            <oneiros-symbol-category-form (emitCloseModal)="closeInlineModal()" (saved)="onCategoryCreated($event)" />
+            <oneiros-symbol-category-form (saved)="onCategoryCreated($event)" (emitCloseModal)="closeInlineModal()" />
           }
           @case ("symbol") {
             <oneiros-symbol-form
               [categories]="categories()"
-              (emitCloseModal)="closeInlineModal()"
-              (saved)="onSymbolCreated($event)" />
+              [initialName]="pendingInlineTerm()"
+              (saved)="onSymbolCreated($event)"
+              (emitCloseModal)="closeInlineModal()" />
           }
           @case ("emotion") {
-            <oneiros-emotion-form (emitCloseModal)="closeInlineModal()" (saved)="onEmotionCreated($event)" />
+            <oneiros-emotion-form
+              [initialQuadrant]="pendingEmotionQuadrant()"
+              (saved)="onEmotionCreated($event)"
+              (emitCloseModal)="closeInlineModal()" />
           }
           @case ("tag") {
-            <oneiros-tag-form (emitCloseModal)="closeInlineModal()" (saved)="onTagCreated($event)" />
+            <oneiros-tag-form
+              [initialName]="pendingInlineTerm()"
+              (saved)="onTagCreated($event)"
+              (emitCloseModal)="closeInlineModal()" />
           }
         }
       </oneiros-modal-content>
@@ -390,18 +311,15 @@ type InlineModalType = "category" | "symbol" | "emotion" | "tag";
   },
 })
 export class EntryFormComponent extends BaseComponent implements OnInit {
-  readonly dreamSubtypes = DREAM_SUBTYPES;
-  readonly clarityLevels = CLARITY_LEVELS;
-
   editingEntryId = signal<string | null>(null);
+  entryVersion = signal<number | null>(null);
+  versionConflict = signal<boolean>(false);
   isEditMode = computed<boolean>(() => Boolean(this.editingEntryId()));
+  initialLoading = signal<boolean>(false);
+  loading = signal<boolean>(false);
+
   selectedEntryType = signal<EntryType>("DREAM");
   isDream = computed<boolean>(() => this.selectedEntryType() === "DREAM");
-  selectedSymbolIds = signal<string[]>([]);
-  selectedEmotionIds = signal<string[]>([]);
-  selectedTagIds = signal<string[]>([]);
-  loading = signal<boolean>(false);
-  initialLoading = signal<boolean>(false);
 
   categories = signal<ISymbolCategoryDto[]>([]);
   symbols = signal<ISymbolDto[]>([]);
@@ -410,6 +328,8 @@ export class EntryFormComponent extends BaseComponent implements OnInit {
 
   inlineModal = signal<InlineModalType | null>(null);
   inlineModalOpen = signal<boolean>(false);
+  pendingInlineTerm = signal<string | null>(null);
+  pendingEmotionQuadrant = signal<EmotionQuadrant | null>(null);
 
   inlineModalTitleKey = computed<string>(() => {
     switch (this.inlineModal()) {
@@ -435,12 +355,70 @@ export class EntryFormComponent extends BaseComponent implements OnInit {
   readonly #route = inject(ActivatedRoute);
   readonly #destroyRef = inject(DestroyRef);
 
+  #activeLang = toSignal(this.#transloco.langChanges$, {
+    initialValue: this.#transloco.getActiveLang() || "pt-BR",
+  });
+
+  entryTypeOptions = computed<ISegmentedOption<EntryType>[]>(() => {
+    this.#activeLang();
+
+    return [
+      { value: "DREAM", label: this.#transloco.translate("entry.dream") },
+      { value: "REFLECTION", label: this.#transloco.translate("entry.reflection") },
+    ];
+  });
+
+  entryStatusOptions = computed<ISegmentedOption<EntryStatus>[]>(() => {
+    this.#activeLang();
+
+    return [
+      { value: "DRAFT", label: this.#transloco.translate("entry.statuses.DRAFT") },
+      { value: "PUBLISHED", label: this.#transloco.translate("entry.statuses.PUBLISHED") },
+    ];
+  });
+
+  dreamSubtypeOptions = computed<ISelectOption<DreamSubtype>[]>(() => {
+    this.#activeLang();
+
+    return DREAM_SUBTYPES.map((subtype) => ({
+      value: subtype,
+      label: this.#transloco.translate(`entry.subtypes.${subtype}`),
+    }));
+  });
+
+  symbolOptions = computed<ISelectOption<string>[]>(() =>
+    this.symbols().map((symbol) => ({
+      value: symbol.id,
+      label: symbol.name,
+      description: symbol.categoryName ?? undefined,
+    }))
+  );
+
+  emotionItems = computed<IEmotionItem[]>(() =>
+    this.emotions().map((emotion) => ({
+      id: emotion.id,
+      name: emotion.name,
+      colorHex: emotion.colorHex,
+      quadrant: emotion.quadrant ?? null,
+      glyph: emotion.glyph ?? null,
+    }))
+  );
+
+  tagOptions = computed<ISelectOption<string>[]>(() =>
+    this.tags().map((tag) => ({
+      value: tag.id,
+      label: `#${tag.name}`,
+    }))
+  );
+
   entryFg = this.fb.group<FormGroupOf<IEntryForm>>({
-    title: this.fb.control(null, [CustomValidators.notBlank, Validators.maxLength(200)]),
+    title: this.fb.control(null, Validators.maxLength(200)),
     entryType: this.fb.control("DREAM", Validators.required),
     dreamSubtype: this.fb.control(null),
     clarityLevel: this.fb.control(null, [Validators.min(1), Validators.max(5)]),
-    occurredAt: this.fb.control(this.#todayIsoDate(), Validators.required),
+    entryStatus: this.fb.control("PUBLISHED", Validators.required),
+    version: this.fb.control(null),
+    occurredAt: this.fb.control(formatLocalIsoDate(), Validators.required),
     rawNarrative: this.fb.control(null, CustomValidators.notBlank),
     freeAssociations: this.fb.control(null),
     symbolIds: this.fb.control([]),
@@ -454,53 +432,58 @@ export class EntryFormComponent extends BaseComponent implements OnInit {
     this.#loadEntryIfEditing();
   }
 
-  onSelectEntryType(entryType: EntryType): void {
-    this.entryFg.controls.entryType.setValue(entryType);
-  }
-
-  onSelectClarityLevel(level: number | null): void {
-    this.entryFg.controls.clarityLevel.setValue(level);
-    this.entryFg.controls.clarityLevel.markAsDirty();
-  }
-
-  isSymbolSelected(id: string): boolean {
-    return this.selectedSymbolIds().includes(id);
-  }
-
-  isEmotionSelected(id: string): boolean {
-    return this.selectedEmotionIds().includes(id);
-  }
-
-  isTagSelected(id: string): boolean {
-    return this.selectedTagIds().includes(id);
-  }
-
-  onToggleSymbol(id: string): void {
-    const next = this.#toggleId(this.selectedSymbolIds(), id);
-    this.selectedSymbolIds.set(next);
-    this.entryFg.controls.symbolIds.setValue(next);
-  }
-
-  onToggleEmotion(id: string): void {
-    const next = this.#toggleId(this.selectedEmotionIds(), id);
-    this.selectedEmotionIds.set(next);
-    this.entryFg.controls.emotionIds.setValue(next);
-  }
-
-  onToggleTag(id: string): void {
-    const next = this.#toggleId(this.selectedTagIds(), id);
-    this.selectedTagIds.set(next);
-    this.entryFg.controls.tagIds.setValue(next);
-  }
-
   openInlineModal(type: InlineModalType): void {
+    this.pendingInlineTerm.set(null);
+    this.pendingEmotionQuadrant.set(null);
     this.inlineModal.set(type);
     this.inlineModalOpen.set(true);
+  }
+
+  onCreateInlineSymbol(term: string): void {
+    this.pendingInlineTerm.set(term);
+    this.inlineModal.set("symbol");
+    this.inlineModalOpen.set(true);
+  }
+
+  onCreateInlineTag(term: string): void {
+    this.pendingInlineTerm.set(term);
+    this.inlineModal.set("tag");
+    this.inlineModalOpen.set(true);
+  }
+
+  onQuickCreateEmotion(quadrant: EmotionQuadrant | null): void {
+    this.pendingEmotionQuadrant.set(quadrant);
+    this.inlineModal.set("emotion");
+    this.inlineModalOpen.set(true);
+  }
+
+  onImportEmotionPresets(): void {
+    this.#emotionService
+      .importPresets$()
+      .pipe(takeUntilDestroyed(this.#destroyRef))
+      .subscribe({
+        next: (imported) => {
+          this.emotions.update((current) => {
+            const merged = [...current];
+            for (const item of imported) {
+              if (!merged.some((existing) => existing.id === item.id)) {
+                merged.push(item);
+              }
+            }
+
+            return merged.sort((a, b) => a.name.localeCompare(b.name));
+          });
+          this.messageService.showSuccessMessage(this.#transloco.translate("taxonomy.emotion.presetsImported"));
+        },
+        error: (error) => this.errorHandler.handleError(error),
+      });
   }
 
   closeInlineModal(): void {
     this.inlineModalOpen.set(false);
     this.inlineModal.set(null);
+    this.pendingInlineTerm.set(null);
+    this.pendingEmotionQuadrant.set(null);
   }
 
   onCategoryCreated(category: ISymbolCategoryDto): void {
@@ -510,26 +493,37 @@ export class EntryFormComponent extends BaseComponent implements OnInit {
 
   onSymbolCreated(symbol: ISymbolDto): void {
     this.symbols.update((items) => this.#appendSorted(items, symbol));
-    if (!this.isSymbolSelected(symbol.id)) {
-      this.onToggleSymbol(symbol.id);
+    const current = this.entryFg.controls.symbolIds.value ?? [];
+    if (!current.includes(symbol.id)) {
+      this.entryFg.controls.symbolIds.setValue([...current, symbol.id]);
     }
     this.closeInlineModal();
   }
 
   onEmotionCreated(emotion: IEmotionDto): void {
     this.emotions.update((items) => this.#appendSorted(items, emotion));
-    if (!this.isEmotionSelected(emotion.id)) {
-      this.onToggleEmotion(emotion.id);
+    const current = this.entryFg.controls.emotionIds.value ?? [];
+    if (!current.includes(emotion.id)) {
+      this.entryFg.controls.emotionIds.setValue([...current, emotion.id]);
     }
     this.closeInlineModal();
   }
 
   onTagCreated(tag: ITagDto): void {
     this.tags.update((items) => this.#appendSorted(items, tag));
-    if (!this.isTagSelected(tag.id)) {
-      this.onToggleTag(tag.id);
+    const current = this.entryFg.controls.tagIds.value ?? [];
+    if (!current.includes(tag.id)) {
+      this.entryFg.controls.tagIds.setValue([...current, tag.id]);
     }
     this.closeInlineModal();
+  }
+
+  onReloadLatest(): void {
+    const entryId = this.editingEntryId();
+    if (!entryId) return;
+
+    this.versionConflict.set(false);
+    this.#fetchEntryById(entryId);
   }
 
   onSubmit(): void {
@@ -537,23 +531,28 @@ export class EntryFormComponent extends BaseComponent implements OnInit {
     if (this.loading()) return;
 
     this.loading.set(true);
+    this.versionConflict.set(false);
 
     const raw = this.entryFg.getRawValue() as IEntryForm;
     const isDreamEntry = raw.entryType === "DREAM";
+    const entryId = this.editingEntryId();
+    const trimmedTitle = raw.title?.trim() ? raw.title.trim() : null;
+
     const payload: IEntryForm = {
-      title: raw.title.trim(),
+      title: trimmedTitle,
       entryType: raw.entryType,
       dreamSubtype: isDreamEntry ? raw.dreamSubtype : null,
       clarityLevel: isDreamEntry ? raw.clarityLevel : null,
+      entryStatus: raw.entryStatus ?? "PUBLISHED",
+      version: entryId ? this.entryVersion() : undefined,
       occurredAt: raw.occurredAt,
       rawNarrative: raw.rawNarrative.trim(),
       freeAssociations: raw.freeAssociations?.trim() ? raw.freeAssociations.trim() : null,
-      symbolIds: this.selectedSymbolIds(),
-      emotionIds: this.selectedEmotionIds(),
-      tagIds: this.selectedTagIds(),
+      symbolIds: raw.symbolIds ?? [],
+      emotionIds: raw.emotionIds ?? [],
+      tagIds: raw.tagIds ?? [],
     };
 
-    const entryId = this.editingEntryId();
     const request$ = entryId ? this.#entryService.update$(entryId, payload) : this.#entryService.create$(payload);
 
     request$
@@ -567,7 +566,14 @@ export class EntryFormComponent extends BaseComponent implements OnInit {
           this.messageService.showSuccessMessage(this.#transloco.translate(messageKey));
           this.router.navigateByUrl("/entries");
         },
-        error: (error) => this.errorHandler.handleError(error),
+        error: (error) => {
+          if (error instanceof HttpErrorResponse && error.status === 409) {
+            this.versionConflict.set(true);
+            return;
+          }
+
+          this.errorHandler.handleError(error);
+        },
       });
   }
 
@@ -615,6 +621,10 @@ export class EntryFormComponent extends BaseComponent implements OnInit {
     if (!entryId) return;
 
     this.editingEntryId.set(entryId);
+    this.#fetchEntryById(entryId);
+  }
+
+  #fetchEntryById(entryId: string): void {
     this.initialLoading.set(true);
 
     this.#entryService
@@ -635,15 +645,15 @@ export class EntryFormComponent extends BaseComponent implements OnInit {
     const tagIds = entry.tags.map((tag) => tag.id);
 
     this.selectedEntryType.set(entry.entryType);
-    this.selectedSymbolIds.set(symbolIds);
-    this.selectedEmotionIds.set(emotionIds);
-    this.selectedTagIds.set(tagIds);
+    this.entryVersion.set(entry.version ?? 0);
 
     this.entryFg.patchValue({
       title: entry.title,
       entryType: entry.entryType,
       dreamSubtype: entry.dreamSubtype,
       clarityLevel: entry.clarityLevel,
+      entryStatus: entry.entryStatus ?? "PUBLISHED",
+      version: entry.version ?? 0,
       occurredAt: entry.occurredAt,
       rawNarrative: entry.rawNarrative,
       freeAssociations: entry.freeAssociations,
@@ -653,19 +663,9 @@ export class EntryFormComponent extends BaseComponent implements OnInit {
     });
   }
 
-  #toggleId(current: string[], id: string): string[] {
-    if (current.includes(id)) return current.filter((item) => item !== id);
-
-    return [...current, id];
-  }
-
   #appendSorted<T extends { id: string; name: string }>(items: T[], item: T): T[] {
     const filtered = items.filter((existing) => existing.id !== item.id);
 
     return [...filtered, item].sort((a, b) => a.name.localeCompare(b.name));
-  }
-
-  #todayIsoDate(): string {
-    return new Date().toISOString().slice(0, 10);
   }
 }

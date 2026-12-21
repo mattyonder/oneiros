@@ -6,9 +6,10 @@ import { provideRouter, Router } from "@angular/router";
 import { provideTransloco, Translation, TranslocoLoader } from "@jsverse/transloco";
 import { Observable, of } from "rxjs";
 import { vi } from "vitest";
-import { API_CONFIG, AUTH_TOKEN_STORAGE_KEY, AUTH_USER_STORAGE_KEY } from "../config/api.config";
+import { API_CONFIG } from "../config/api.config";
 import { LanguageService } from "../i18n/language.service";
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from "../i18n/supported-language.type";
+import { ThemeService } from "../theme/theme.service";
 import { AuthService } from "./auth.service";
 import { IAuthResponseDto } from "./models/auth-dto";
 
@@ -18,17 +19,11 @@ class EmptyTranslocoLoader implements TranslocoLoader {
   }
 }
 
-function criarJwtComExpiracao(expSegundos: number): string {
-  const header = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }));
-  const payload = btoa(JSON.stringify({ sub: "user-1", exp: expSegundos }));
-
-  return `${header}.${payload}.signature`;
-}
-
 describe("AuthService", () => {
   let service: AuthService;
   let httpMock: HttpTestingController;
   let languageService: LanguageService;
+  let themeService: ThemeService;
   let router: Router;
 
   beforeEach(() => {
@@ -55,6 +50,7 @@ describe("AuthService", () => {
     service = TestBed.inject(AuthService);
     httpMock = TestBed.inject(HttpTestingController);
     languageService = TestBed.inject(LanguageService);
+    themeService = TestBed.inject(ThemeService);
     router = TestBed.inject(Router);
   });
 
@@ -63,16 +59,18 @@ describe("AuthService", () => {
     localStorage.clear();
   });
 
-  it("deve autenticar via POST /api/auth/login, persistir token em localStorage e sincronizar idioma", () => {
+  it("deve autenticar via POST /api/auth/login mantendo access token apenas em memória e enviando credenciais", () => {
     const authResponse: IAuthResponseDto = {
-      token: criarJwtComExpiracao(Math.floor(Date.now() / 1000) + 3600),
+      token: "in-memory-access-token",
+      refreshToken: "raw-refresh-token",
       tokenType: "Bearer",
-      expiresIn: 3600,
+      expiresIn: 900,
       user: {
         id: "user-1",
         name: "Mateus",
         email: "mateus@oneiros.dev",
         preferredLanguage: "en-US",
+        preferredTheme: "PERGAMINHO",
       },
     };
 
@@ -83,73 +81,108 @@ describe("AuthService", () => {
 
     const req = httpMock.expectOne("http://localhost:8080/api/auth/login");
     expect(req.request.method).toBe("POST");
-    expect(req.request.body).toEqual({ email: "mateus@oneiros.dev", password: "Password1" });
+    expect(req.request.withCredentials).toBe(true);
     req.flush(authResponse);
 
     expect(received).toEqual(authResponse);
     expect(service.isAuthenticated()).toBe(true);
-    expect(service.token()).toBe(authResponse.token);
+    expect(service.token()).toBe("in-memory-access-token");
     expect(service.currentUser()?.email).toBe("mateus@oneiros.dev");
-    expect(localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)).toBe(authResponse.token);
+    expect(localStorage.getItem("oneiros.auth.token")).toBeNull();
     expect(languageService.currentLanguage()).toBe("en-US");
+    expect(themeService.preference()).toBe("PERGAMINHO");
   });
 
-  it("deve cadastrar via POST /api/auth/register e iniciar a sessão", () => {
-    const authResponse: IAuthResponseDto = {
-      token: criarJwtComExpiracao(Math.floor(Date.now() / 1000) + 3600),
+  it("deve restaurar sessão silenciosamente no bootstrap via refresh e hidratar perfil e tema", () => {
+    let completed = false;
+    service.bootstrapSession$().subscribe(() => {
+      completed = true;
+    });
+
+    const refreshReq = httpMock.expectOne("http://localhost:8080/api/auth/refresh");
+    expect(refreshReq.request.method).toBe("POST");
+    expect(refreshReq.request.withCredentials).toBe(true);
+    refreshReq.flush({
+      token: "bootstrapped-token",
       tokenType: "Bearer",
-      expiresIn: 3600,
+      expiresIn: 900,
       user: {
-        id: "user-2",
-        name: "Ana",
-        email: "ana@oneiros.dev",
+        id: "user-1",
+        name: "Mateus",
+        email: "mateus@oneiros.dev",
         preferredLanguage: "pt-BR",
+        preferredTheme: "NOCTURNE",
       },
-    };
+    });
 
-    service
-      .register$({
-        name: "Ana",
-        email: "ana@oneiros.dev",
-        password: "Password1",
-        preferredLanguage: "pt-BR",
-      })
-      .subscribe();
+    const profileReq = httpMock.expectOne("http://localhost:8080/api/users/me");
+    expect(profileReq.request.method).toBe("GET");
+    expect(profileReq.request.headers.get("Authorization")).toBe("Bearer bootstrapped-token");
+    profileReq.flush({
+      id: "user-1",
+      name: "Mateus Silva",
+      email: "mateus@oneiros.dev",
+      preferredLanguage: "en-US",
+      preferredTheme: "LIMINAR",
+      createdAt: "2026-12-21T00:00:00Z",
+      updatedAt: "2026-12-21T00:00:00Z",
+    });
 
-    const req = httpMock.expectOne("http://localhost:8080/api/auth/register");
-    expect(req.request.method).toBe("POST");
-    req.flush(authResponse);
-
+    expect(completed).toBe(true);
     expect(service.isAuthenticated()).toBe(true);
-    expect(service.currentUser()?.name).toBe("Ana");
-    expect(localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)).toBe(authResponse.token);
+    expect(service.token()).toBe("bootstrapped-token");
+    expect(service.currentUser()?.name).toBe("Mateus Silva");
+    expect(themeService.preference()).toBe("LIMINAR");
+    expect(localStorage.getItem("oneiros.auth.token")).toBeNull();
   });
 
-  it("deve descartar token JWT expirado ao restaurar sessão", () => {
-    const expiredToken = criarJwtComExpiracao(Math.floor(Date.now() / 1000) - 60);
-    localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, expiredToken);
-    localStorage.setItem(
-      AUTH_USER_STORAGE_KEY,
-      JSON.stringify({ id: "u1", name: "Mateus", email: "m@oneiros.dev", preferredLanguage: "pt-BR" })
-    );
+  it("deve resolver bootstrap silenciosamente sem erro quando refresh falhar com 401", () => {
+    let completed = false;
+    service.bootstrapSession$().subscribe(() => {
+      completed = true;
+    });
 
-    service.restoreSession();
+    const refreshReq = httpMock.expectOne("http://localhost:8080/api/auth/refresh");
+    refreshReq.flush({ message: "Unauthorized" }, { status: 401, statusText: "Unauthorized" });
 
+    expect(completed).toBe(true);
     expect(service.isAuthenticated()).toBe(false);
     expect(service.token()).toBeNull();
-    expect(service.currentUser()).toBeNull();
-    expect(localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)).toBeNull();
   });
 
-  it("deve limpar sessão e redirecionar para login ao executar logout", () => {
+  it("deve acionar POST /api/auth/logout e POST /api/auth/logout-all limpando sessão e redirecionando", () => {
     const navigateSpy = vi.spyOn(router, "navigate").mockResolvedValue(true);
-    localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, criarJwtComExpiracao(Math.floor(Date.now() / 1000) + 3600));
-    service.restoreSession();
+    service.setSessionForTesting("active-token", {
+      id: "user-1",
+      name: "Mateus",
+      email: "mateus@oneiros.dev",
+      preferredLanguage: "pt-BR",
+    });
 
     service.logout();
 
+    const logoutReq = httpMock.expectOne("http://localhost:8080/api/auth/logout");
+    expect(logoutReq.request.method).toBe("POST");
+    expect(logoutReq.request.withCredentials).toBe(true);
+    logoutReq.flush(null);
+
     expect(service.isAuthenticated()).toBe(false);
-    expect(localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)).toBeNull();
+    expect(service.token()).toBeNull();
     expect(navigateSpy).toHaveBeenCalledWith(["/login"]);
+
+    service.setSessionForTesting("active-token-2", {
+      id: "user-1",
+      name: "Mateus",
+      email: "mateus@oneiros.dev",
+      preferredLanguage: "pt-BR",
+    });
+
+    service.logoutAll$().subscribe();
+    const logoutAllReq = httpMock.expectOne("http://localhost:8080/api/auth/logout-all");
+    expect(logoutAllReq.request.method).toBe("POST");
+    expect(logoutAllReq.request.withCredentials).toBe(true);
+    logoutAllReq.flush(null);
+
+    expect(service.isAuthenticated()).toBe(false);
   });
 });

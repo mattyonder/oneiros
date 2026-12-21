@@ -6,7 +6,7 @@ import { IPage, PageRequest } from "../../shared/models/page-dto";
 import { toParams } from "../../shared/utils/params.util";
 import { IEntryDto } from "./models/entry-dto";
 import { IEntryFilter } from "./models/entry-filter";
-import { IEntryForm, IQuickEntryForm } from "./models/entry-form";
+import { IEntryForm, IPatchEntryPayload, IQuickEntryForm } from "./models/entry-form";
 
 @Injectable({
   providedIn: "root",
@@ -32,6 +32,10 @@ export class EntryService {
 
   update$(id: string, payload: IEntryForm): Observable<IEntryDto> {
     return this.#http.put<IEntryDto>(`${this.baseUrl}/${id}`, payload);
+  }
+
+  patch$(id: string, payload: IPatchEntryPayload): Observable<IEntryDto> {
+    return this.#http.patch<IEntryDto>(`${this.baseUrl}/${id}`, payload);
   }
 
   updateFreeAssociations$(id: string, freeAssociations: string | null): Observable<IEntryDto> {

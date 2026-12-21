@@ -6,7 +6,8 @@ import { provideRouter, Router } from "@angular/router";
 import { provideTransloco, Translation, TranslocoLoader } from "@jsverse/transloco";
 import { Observable, of } from "rxjs";
 import { vi } from "vitest";
-import { API_CONFIG, AUTH_TOKEN_STORAGE_KEY } from "../../../core/config/api.config";
+import { AuthService } from "../../../core/auth/auth.service";
+import { API_CONFIG } from "../../../core/config/api.config";
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from "../../../core/i18n/supported-language.type";
 import { RegisterComponent } from "./register.component";
 
@@ -28,6 +29,25 @@ class RegisterTranslocoLoader implements TranslocoLoader {
         goToLogin: "Entrar",
         registerSuccess: "Conta criada com sucesso.",
       },
+      theme: {
+        label: "Tema",
+        ariaLabel: "Selecionar tema",
+        NOCTURNE: "Nocturne",
+        LIMINAR: "Liminar",
+        PERGAMINHO: "Pergaminho",
+        AUTO: "Automático",
+      },
+      ui: {
+        showPassword: "Mostrar senha",
+        hidePassword: "Ocultar senha",
+        passwordStrength: {
+          label: "Força da senha",
+          weak: "Fraca",
+          fair: "Regular",
+          good: "Boa",
+          strong: "Forte",
+        },
+      },
       common: { loading: "Carregando..." },
       validation: {
         required: "Este campo é obrigatório.",
@@ -43,6 +63,7 @@ class RegisterTranslocoLoader implements TranslocoLoader {
 describe("RegisterComponent", () => {
   let httpMock: HttpTestingController;
   let router: Router;
+  let authService: AuthService;
 
   beforeEach(async () => {
     localStorage.clear();
@@ -68,6 +89,7 @@ describe("RegisterComponent", () => {
 
     httpMock = TestBed.inject(HttpTestingController);
     router = TestBed.inject(Router);
+    authService = TestBed.inject(AuthService);
   });
 
   afterEach(() => {
@@ -93,7 +115,7 @@ describe("RegisterComponent", () => {
     httpMock.expectNone("http://localhost:8080/api/auth/register");
   });
 
-  it("deve enviar POST /api/auth/register com idioma ativo e redirecionar para /entries", async () => {
+  it("deve enviar POST /api/auth/register com idioma ativo, manter token em memória e redirecionar", async () => {
     const navigateSpy = vi.spyOn(router, "navigateByUrl").mockResolvedValue(true);
     const fixture = TestBed.createComponent(RegisterComponent);
     await fixture.whenStable();
@@ -108,6 +130,7 @@ describe("RegisterComponent", () => {
 
     const req = httpMock.expectOne("http://localhost:8080/api/auth/register");
     expect(req.request.method).toBe("POST");
+    expect(req.request.withCredentials).toBe(true);
     expect(req.request.body).toEqual({
       name: "Mateus Silva",
       email: "mateus@oneiros.dev",
@@ -118,7 +141,7 @@ describe("RegisterComponent", () => {
     req.flush({
       token: "jwt-register-token",
       tokenType: "Bearer",
-      expiresIn: 86400,
+      expiresIn: 900,
       user: {
         id: "user-1",
         name: "Mateus Silva",
@@ -129,7 +152,8 @@ describe("RegisterComponent", () => {
 
     await fixture.whenStable();
 
-    expect(localStorage.getItem(AUTH_TOKEN_STORAGE_KEY)).toBe("jwt-register-token");
+    expect(authService.token()).toBe("jwt-register-token");
+    expect(localStorage.getItem("oneiros.auth.token")).toBeNull();
     expect(navigateSpy).toHaveBeenCalledWith("/entries");
   });
 });

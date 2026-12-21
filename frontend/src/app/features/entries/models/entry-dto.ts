@@ -1,3 +1,5 @@
+import { EmotionQuadrant } from "../../../shared/ui";
+
 export type EntryType = "DREAM" | "REFLECTION";
 export type DreamSubtype = "COMMON" | "RECURRENT" | "LUCID" | "NIGHTMARE" | "FRAGMENT";
 export type EntryStatus = "DRAFT" | "PUBLISHED";
@@ -16,6 +18,8 @@ export interface IEntryEmotionDto {
   id: string;
   name: string;
   colorHex: string;
+  quadrant?: EmotionQuadrant | null;
+  glyph?: string | null;
 }
 
 export interface IEntryTagDto {

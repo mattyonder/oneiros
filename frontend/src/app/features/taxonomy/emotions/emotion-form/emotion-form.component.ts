@@ -1,82 +1,54 @@
-import { NgClass } from "@angular/common";
 import { Component, DestroyRef, inject, input, OnInit, output, signal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ReactiveFormsModule, Validators } from "@angular/forms";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { finalize } from "rxjs";
 import { BaseComponent } from "../../../../shared/base.component";
-import { FormGroupOf } from "../../../../shared/types/form-group-of.type";
+import {
+  CALIBRATED_EMOTION_SWATCHES,
+  ColorGlyphPickerComponent,
+  EmotionGlyphName,
+  EmotionQuadrant,
+  IColorGlyphValue,
+  InputTextComponent,
+} from "../../../../shared/ui";
 import { CustomValidators } from "../../../../shared/utils/custom-validators.util";
 import { EmotionService } from "../emotion.service";
 import { IEmotionDto } from "../models/emotion-dto";
 import { IEmotionForm } from "../models/emotion-form";
 
 const DEFAULT_EMOTION_COLOR_HEX = "#64748B";
-const VALID_HEX_PATTERN = /^#[0-9A-Fa-f]{6}$/;
 
 @Component({
   selector: "oneiros-emotion-form",
   standalone: true,
-  imports: [NgClass, ReactiveFormsModule, TranslocoPipe],
+  imports: [ReactiveFormsModule, TranslocoPipe, ColorGlyphPickerComponent, InputTextComponent],
   template: `
-    <form class="grid gap-4" [formGroup]="emotionFg" (ngSubmit)="onSubmit()">
-      <div class="flex flex-col gap-1.5">
-        <label class="text-sm font-medium text-slate-200" for="emotion-name">
-          {{ "taxonomy.emotion.name" | transloco }}
-        </label>
-        <input
-          id="emotion-name"
-          type="text"
-          formControlName="name"
-          class="w-full rounded-lg border bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          [ngClass]="{
-            'border-rose-500': !!errorHandler.showErrorMessageForKey(emotionFg, 'name'),
-            'border-slate-700': !errorHandler.showErrorMessageForKey(emotionFg, 'name'),
-          }"
-          [placeholder]="'taxonomy.emotion.namePlaceholder' | transloco" />
-        @if (errorHandler.showErrorMessageForKey(emotionFg, "name"); as nameError) {
-          <span class="text-xs text-rose-400" role="alert">{{ nameError }}</span>
-        }
-      </div>
+    <form class="grid gap-5" [formGroup]="emotionFg" (ngSubmit)="onSubmit()">
+      <oneiros-input-text
+        inputId="emotion-name"
+        formControlName="name"
+        [label]="'taxonomy.emotion.name' | transloco"
+        [placeholder]="'taxonomy.emotion.namePlaceholder' | transloco"
+        [error]="errorHandler.showErrorMessageForKey(emotionFg, 'name')"
+        [required]="true" />
 
-      <div class="flex flex-col gap-1.5">
-        <label class="text-sm font-medium text-slate-200" for="emotion-color-hex">
-          {{ "taxonomy.emotion.colorHex" | transloco }}
-        </label>
-        <div class="flex items-center gap-3">
-          <input
-            type="color"
-            class="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-slate-700 bg-slate-950 p-1"
-            [attr.aria-label]="'taxonomy.emotion.colorPickerLabel' | transloco"
-            [value]="previewColorHex()"
-            (input)="onPickColor($event)" />
-          <input
-            id="emotion-color-hex"
-            type="text"
-            formControlName="colorHex"
-            placeholder="#64748B"
-            class="w-full rounded-lg border bg-slate-950 px-3.5 py-2.5 font-mono text-sm uppercase text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            [ngClass]="{
-              'border-rose-500': !!errorHandler.showErrorMessageForKey(emotionFg, 'colorHex'),
-              'border-slate-700': !errorHandler.showErrorMessageForKey(emotionFg, 'colorHex'),
-            }" />
-        </div>
-        <span class="text-xs text-slate-400">{{ "taxonomy.emotion.colorHint" | transloco }}</span>
-        @if (errorHandler.showErrorMessageForKey(emotionFg, "colorHex"); as colorError) {
-          <span class="text-xs text-rose-400" role="alert">{{ colorError }}</span>
-        }
-      </div>
+      <oneiros-color-glyph-picker
+        inputId="emotion-color-glyph"
+        formControlName="colorGlyph"
+        [previewName]="previewName()"
+        [error]="errorHandler.showErrorMessageForKey(emotionFg, 'colorHex')" />
 
-      <div class="mt-2 flex items-center justify-end gap-2.5">
+      <div class="mt-1 flex items-center justify-end gap-2.5">
         <button
           type="button"
-          class="rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-800"
+          class="min-h-11 rounded-organic-sm border border-border-subtle bg-elevated px-4 py-2 text-sm font-medium text-primary transition-colors hover:border-accent-primary/50"
           (click)="onCancel()">
           {{ "common.cancel" | transloco }}
         </button>
         <button
           type="submit"
-          class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+          class="min-h-11 rounded-organic-sm bg-accent-primary px-5 py-2 text-sm font-semibold text-canvas transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           [disabled]="loading()">
           @if (loading()) {
             {{ "common.loading" | transloco }}
@@ -93,8 +65,10 @@ const VALID_HEX_PATTERN = /^#[0-9A-Fa-f]{6}$/;
 })
 export class EmotionFormComponent extends BaseComponent implements OnInit {
   loading = signal<boolean>(false);
+  previewName = signal<string>("");
 
   emotionToEdit = input<IEmotionDto | null>(null);
+  initialQuadrant = input<EmotionQuadrant | null>(null);
   emitCloseModal = output<void>();
   emitCloseModalAfterSuccess = output<boolean>();
   saved = output<IEmotionDto>();
@@ -103,26 +77,22 @@ export class EmotionFormComponent extends BaseComponent implements OnInit {
   readonly #transloco = inject(TranslocoService);
   readonly #destroyRef = inject(DestroyRef);
 
-  emotionFg = this.fb.group<FormGroupOf<IEmotionForm>>({
-    name: this.fb.control(null, [CustomValidators.notBlank, Validators.maxLength(80)]),
-    colorHex: this.fb.control(DEFAULT_EMOTION_COLOR_HEX, CustomValidators.hexColor),
+  emotionFg = this.fb.group({
+    name: this.fb.control<string | null>(null, [CustomValidators.notBlank, Validators.maxLength(80)]),
+    colorHex: this.fb.control<string | null>(DEFAULT_EMOTION_COLOR_HEX, CustomValidators.hexColor),
+    colorGlyph: this.fb.control<IColorGlyphValue>(
+      {
+        quadrant: null,
+        colorHex: DEFAULT_EMOTION_COLOR_HEX,
+        glyph: null,
+      },
+      { nonNullable: true }
+    ),
   });
 
   ngOnInit(): void {
     this.#setupInitialValue();
-  }
-
-  previewColorHex(): string {
-    const value = this.emotionFg.controls.colorHex.value?.trim();
-    if (value && VALID_HEX_PATTERN.test(value)) return value.toUpperCase();
-
-    return DEFAULT_EMOTION_COLOR_HEX;
-  }
-
-  onPickColor(event: Event): void {
-    const target = event.target as HTMLInputElement;
-    this.emotionFg.controls.colorHex.setValue(target.value.toUpperCase());
-    this.emotionFg.controls.colorHex.markAsDirty();
+    this.#setupFormSync();
   }
 
   onCancel(): void {
@@ -135,11 +105,16 @@ export class EmotionFormComponent extends BaseComponent implements OnInit {
 
     this.loading.set(true);
 
-    const raw = this.emotionFg.getRawValue() as IEmotionForm;
-    const normalizedColor = raw.colorHex?.trim() ? raw.colorHex.trim().toUpperCase() : null;
+    const raw = this.emotionFg.getRawValue();
+    const colorGlyph = raw.colorGlyph;
+    const rawHex = (raw.colorHex ?? colorGlyph.colorHex)?.trim();
+    const normalizedColor = rawHex ? rawHex.toUpperCase() : null;
+
     const payload: IEmotionForm = {
-      name: raw.name.trim(),
+      name: (raw.name ?? "").trim(),
       colorHex: normalizedColor,
+      quadrant: colorGlyph.quadrant ?? null,
+      glyph: colorGlyph.glyph ?? null,
     };
 
     const editing = this.emotionToEdit();
@@ -165,11 +140,55 @@ export class EmotionFormComponent extends BaseComponent implements OnInit {
 
   #setupInitialValue(): void {
     const editing = this.emotionToEdit();
-    if (!editing) return;
+    if (editing) {
+      const colorHex = editing.colorHex || DEFAULT_EMOTION_COLOR_HEX;
+      this.previewName.set(editing.name);
+      this.emotionFg.patchValue(
+        {
+          name: editing.name,
+          colorHex,
+          colorGlyph: {
+            quadrant: editing.quadrant ?? null,
+            colorHex,
+            glyph: (editing.glyph as EmotionGlyphName | null) ?? null,
+          },
+        },
+        { emitEvent: false }
+      );
+      return;
+    }
 
-    this.emotionFg.patchValue({
-      name: editing.name,
-      colorHex: editing.colorHex,
+    const presetQuadrant = this.initialQuadrant();
+    if (presetQuadrant) {
+      const suggested = CALIBRATED_EMOTION_SWATCHES.find((swatch) => swatch.quadrant === presetQuadrant);
+      const colorHex = suggested?.colorHex ?? DEFAULT_EMOTION_COLOR_HEX;
+      const glyph = suggested?.glyph ?? null;
+      this.emotionFg.patchValue(
+        {
+          colorHex,
+          colorGlyph: {
+            quadrant: presetQuadrant,
+            colorHex,
+            glyph,
+          },
+        },
+        { emitEvent: false }
+      );
+    }
+  }
+
+  #setupFormSync(): void {
+    this.emotionFg.controls.name.valueChanges.pipe(takeUntilDestroyed(this.#destroyRef)).subscribe((name) => {
+      this.previewName.set(name ?? "");
     });
+
+    this.emotionFg.controls.colorGlyph.valueChanges
+      .pipe(takeUntilDestroyed(this.#destroyRef))
+      .subscribe((colorGlyph) => {
+        if (colorGlyph?.colorHex !== undefined) {
+          this.emotionFg.controls.colorHex.setValue(colorGlyph.colorHex, { emitEvent: false });
+          this.emotionFg.controls.colorHex.updateValueAndValidity({ emitEvent: false });
+        }
+      });
   }
 }

@@ -1,6 +1,6 @@
 import { DatePipe, NgClass } from "@angular/common";
 import { Component, computed, DestroyRef, inject, OnInit, signal } from "@angular/core";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { ReactiveFormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
@@ -11,6 +11,16 @@ import { PaginationComponent } from "../../../shared/components/pagination/pagin
 import { IPage, PageRequest } from "../../../shared/models/page-dto";
 import { debounceTimeAfterFirst } from "../../../shared/rxjs/debounce-time-after-first.operator";
 import { FormGroupOf } from "../../../shared/types/form-group-of.type";
+import {
+  DateRangePickerComponent,
+  EmotionGlyphComponent,
+  EmptyStateComponent,
+  InputTextComponent,
+  ISegmentedOption,
+  ISelectOption,
+  SegmentedControlComponent,
+  SelectDropdownComponent,
+} from "../../../shared/ui";
 import { ParamsSubjectBuilder } from "../../../shared/utils/params.util";
 import { EmotionService } from "../../taxonomy/emotions/emotion.service";
 import { IEmotionDto } from "../../taxonomy/emotions/models/emotion-dto";
@@ -21,11 +31,14 @@ import { SymbolService } from "../../taxonomy/symbols/symbol.service";
 import { ITagDto } from "../../taxonomy/tags/models/tag-dto";
 import { TagService } from "../../taxonomy/tags/tag.service";
 import { EntryService } from "../entry.service";
-import { DREAM_SUBTYPES, EntryType, IEntryDto } from "../models/entry-dto";
+import { DREAM_SUBTYPES, DreamSubtype, EntryStatus, EntryType, IEntryDto } from "../models/entry-dto";
 import { IEntryFilter, IEntryFilterForm } from "../models/entry-filter";
 
 const DEFAULT_ENTRIES_SORT = "occurredAt,desc";
 const DEFAULT_ENTRIES_PAGE_SIZE = 10;
+
+type StatusFilterOption = "ALL" | EntryStatus;
+type TypeFilterOption = "ALL" | EntryType;
 
 @Component({
   selector: "oneiros-entry-list",
@@ -38,54 +51,72 @@ const DEFAULT_ENTRIES_PAGE_SIZE = 10;
     TranslocoPipe,
     ModalContentComponent,
     PaginationComponent,
+    DateRangePickerComponent,
+    EmotionGlyphComponent,
+    EmptyStateComponent,
+    InputTextComponent,
+    SegmentedControlComponent,
+    SelectDropdownComponent,
   ],
   template: `
     <section class="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex flex-col gap-1">
-          <h1 class="text-2xl font-semibold tracking-tight text-slate-100">
+          <h1 class="oneiros-prose-title text-2xl font-semibold text-primary">
             {{ "entry.timelineTitle" | transloco }}
           </h1>
-          <p class="text-sm text-slate-400">
+          <p class="text-sm text-secondary">
             {{ "entry.timelineSubtitle" | transloco }}
           </p>
         </div>
 
-        <a
-          class="inline-flex shrink-0 items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
-          routerLink="/entries/new">
-          {{ "entry.newEntry" | transloco }}
-        </a>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <a
+            data-testid="timeline-liminar-link"
+            class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-organic-md border border-accent-warm/50 bg-accent-warm/15 px-4 py-2 text-sm font-medium text-accent-warm transition-colors hover:bg-accent-warm/25"
+            routerLink="/liminar">
+            {{ "nav.quickCapture" | transloco }}
+          </a>
+
+          <a
+            class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-organic-md bg-accent-primary px-4 py-2 text-sm font-semibold text-canvas transition-opacity hover:opacity-90"
+            routerLink="/entries/new">
+            {{ "entry.newEntry" | transloco }}
+          </a>
+        </div>
       </header>
 
       <form
-        class="flex flex-col gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-5"
+        class="flex flex-col gap-4 rounded-organic-lg border border-border-subtle bg-surface p-4 sm:p-5"
         [formGroup]="entryFilterFg">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <input
-            id="entry-search-query"
-            type="search"
-            formControlName="query"
-            data-testid="entry-search-input"
-            class="w-full flex-auto rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            [placeholder]="'entry.searchPlaceholder' | transloco"
-            [attr.aria-label]="'common.search' | transloco" />
+          <div class="flex-auto">
+            <oneiros-input-text
+              inputId="entry-search-query"
+              type="search"
+              leadingIcon="search"
+              [clearable]="true"
+              formControlName="query"
+              data-testid="entry-search-input"
+              [placeholder]="'entry.searchPlaceholder' | transloco" />
+          </div>
 
           <div class="flex shrink-0 items-center gap-2">
             <button
               type="button"
               data-testid="toggle-filters-button"
-              class="inline-flex items-center gap-2 rounded-lg border px-3.5 py-2.5 text-xs font-medium transition-colors"
+              class="inline-flex min-h-11 items-center gap-2 rounded-organic-sm border px-4 py-2 text-xs font-medium transition-colors"
               [ngClass]="{
-                'border-indigo-500 bg-indigo-600/20 text-indigo-200': filtersOpen(),
-                'border-slate-700 bg-slate-950 text-slate-200 hover:bg-slate-800': !filtersOpen(),
+                'border-accent-primary bg-accent-primary/15 text-primary': filtersOpen(),
+                'border-border-subtle bg-elevated/60 text-secondary hover:bg-elevated hover:text-primary':
+                  !filtersOpen(),
               }"
               [attr.aria-expanded]="filtersOpen()"
               (click)="onToggleFilters()">
               <span>{{ "entry.toggleFilters" | transloco }}</span>
               @if (activeFiltersCount() > 0) {
                 <span
-                  class="inline-flex min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1.5 py-0.5 text-[11px] font-semibold text-white">
+                  class="inline-flex min-w-5 items-center justify-center rounded-organic-pill bg-accent-primary px-1.5 py-0.5 text-[11px] font-semibold text-canvas">
                   {{ activeFiltersCount() }}
                 </span>
               }
@@ -95,7 +126,7 @@ const DEFAULT_ENTRIES_PAGE_SIZE = 10;
               <button
                 type="button"
                 data-testid="clear-filters-button"
-                class="rounded-lg border border-slate-700 px-3 py-2.5 text-xs font-medium text-slate-300 transition-colors hover:bg-slate-800"
+                class="min-h-11 rounded-organic-sm border border-border-subtle px-3.5 py-2 text-xs font-medium text-secondary transition-colors hover:bg-elevated hover:text-primary"
                 (click)="onClearFilters()">
                 {{ "entry.clearFilters" | transloco }}
               </button>
@@ -103,210 +134,177 @@ const DEFAULT_ENTRIES_PAGE_SIZE = 10;
           </div>
         </div>
 
+        <div class="grid gap-3 md:grid-cols-2">
+          <div class="flex flex-col gap-1.5">
+            <span class="text-xs font-medium text-secondary">{{ "entry.status" | transloco }}</span>
+            <oneiros-segmented-control
+              data-testid="filter-status-control"
+              [options]="statusFilterOptions()"
+              [value]="selectedStatusFilter()"
+              [ariaLabel]="'entry.status' | transloco"
+              (valueChange)="onSelectStatusFilter($event)" />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <span class="text-xs font-medium text-secondary">{{ "entry.filterEntryType" | transloco }}</span>
+            <oneiros-segmented-control
+              data-testid="filter-entry-type-control"
+              [options]="entryTypeFilterOptions()"
+              [value]="selectedTypeFilter()"
+              [ariaLabel]="'entry.filterEntryType' | transloco"
+              (valueChange)="onSelectTypeFilter($event)" />
+          </div>
+        </div>
+
         @if (filtersOpen()) {
           <div
-            class="grid gap-3 border-t border-slate-800 pt-4 sm:grid-cols-2 lg:grid-cols-3"
+            class="grid gap-3 border-t border-border-subtle/70 pt-4 sm:grid-cols-2 lg:grid-cols-3"
             data-testid="combined-filters-panel">
-            <div class="flex flex-col gap-1">
-              <label class="text-xs font-medium text-slate-300" for="filter-entry-type">
-                {{ "entry.filterEntryType" | transloco }}
-              </label>
-              <select
-                id="filter-entry-type"
-                formControlName="entryType"
-                data-testid="filter-entry-type"
-                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option [ngValue]="null">{{ "entry.allTypes" | transloco }}</option>
-                <option value="DREAM">{{ "entry.dream" | transloco }}</option>
-                <option value="REFLECTION">{{ "entry.reflection" | transloco }}</option>
-              </select>
-            </div>
+            <oneiros-select-dropdown
+              inputId="filter-dream-subtype"
+              data-testid="filter-dream-subtype"
+              formControlName="dreamSubtype"
+              [label]="'entry.filterDreamSubtype' | transloco"
+              [placeholder]="'entry.allSubtypes' | transloco"
+              [options]="dreamSubtypeOptions()"
+              [clearable]="true" />
 
-            <div class="flex flex-col gap-1">
-              <label class="text-xs font-medium text-slate-300" for="filter-dream-subtype">
-                {{ "entry.filterDreamSubtype" | transloco }}
-              </label>
-              <select
-                id="filter-dream-subtype"
-                formControlName="dreamSubtype"
-                data-testid="filter-dream-subtype"
-                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">
-                <option [ngValue]="null">{{ "entry.allSubtypes" | transloco }}</option>
-                @for (subtype of dreamSubtypes; track subtype) {
-                  <option [ngValue]="subtype">{{ "entry.subtypes." + subtype | transloco }}</option>
-                }
-              </select>
-            </div>
+            <oneiros-select-dropdown
+              inputId="filter-category"
+              data-testid="filter-category"
+              formControlName="categoryId"
+              [label]="'entry.filterCategory' | transloco"
+              [placeholder]="'entry.allCategories' | transloco"
+              [options]="categoryOptions()"
+              [searchable]="true"
+              [clearable]="true" />
 
-            <div class="flex flex-col gap-1">
-              <label class="text-xs font-medium text-slate-300" for="filter-category">
-                {{ "entry.filterCategory" | transloco }}
-              </label>
-              <select
-                id="filter-category"
-                formControlName="categoryId"
-                data-testid="filter-category"
-                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option [ngValue]="null">{{ "entry.allCategories" | transloco }}</option>
-                @for (category of categories(); track category.id) {
-                  <option [ngValue]="category.id">{{ category.name }}</option>
-                }
-              </select>
-            </div>
+            <oneiros-select-dropdown
+              inputId="filter-symbol"
+              data-testid="filter-symbol"
+              formControlName="symbolId"
+              [label]="'entry.filterSymbol' | transloco"
+              [placeholder]="'entry.allSymbols' | transloco"
+              [options]="symbolOptions()"
+              [searchable]="true"
+              [clearable]="true" />
 
-            <div class="flex flex-col gap-1">
-              <label class="text-xs font-medium text-slate-300" for="filter-symbol">
-                {{ "entry.filterSymbol" | transloco }}
-              </label>
-              <select
-                id="filter-symbol"
-                formControlName="symbolId"
-                data-testid="filter-symbol"
-                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option [ngValue]="null">{{ "entry.allSymbols" | transloco }}</option>
-                @for (symbol of filteredSymbols(); track symbol.id) {
-                  <option [ngValue]="symbol.id">{{ symbol.name }}</option>
-                }
-              </select>
-            </div>
+            <oneiros-select-dropdown
+              inputId="filter-emotion"
+              data-testid="filter-emotion"
+              formControlName="emotionId"
+              [label]="'entry.filterEmotion' | transloco"
+              [placeholder]="'entry.allEmotions' | transloco"
+              [options]="emotionOptions()"
+              [searchable]="true"
+              [clearable]="true" />
 
-            <div class="flex flex-col gap-1">
-              <label class="text-xs font-medium text-slate-300" for="filter-emotion">
-                {{ "entry.filterEmotion" | transloco }}
-              </label>
-              <select
-                id="filter-emotion"
-                formControlName="emotionId"
-                data-testid="filter-emotion"
-                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option [ngValue]="null">{{ "entry.allEmotions" | transloco }}</option>
-                @for (emotion of emotions(); track emotion.id) {
-                  <option [ngValue]="emotion.id">{{ emotion.name }}</option>
-                }
-              </select>
-            </div>
+            <oneiros-select-dropdown
+              inputId="filter-tag"
+              data-testid="filter-tag"
+              formControlName="tagId"
+              [label]="'entry.filterTag' | transloco"
+              [placeholder]="'entry.allTags' | transloco"
+              [options]="tagOptions()"
+              [searchable]="true"
+              [clearable]="true" />
 
-            <div class="flex flex-col gap-1">
-              <label class="text-xs font-medium text-slate-300" for="filter-tag">
-                {{ "entry.filterTag" | transloco }}
-              </label>
-              <select
-                id="filter-tag"
-                formControlName="tagId"
-                data-testid="filter-tag"
-                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option [ngValue]="null">{{ "entry.allTags" | transloco }}</option>
-                @for (tag of tags(); track tag.id) {
-                  <option [ngValue]="tag.id">#{{ tag.name }}</option>
-                }
-              </select>
-            </div>
-
-            <div class="flex flex-col gap-1">
-              <label class="text-xs font-medium text-slate-300" for="filter-start-date">
-                {{ "entry.filterStartDate" | transloco }}
-              </label>
-              <input
-                id="filter-start-date"
-                type="date"
-                formControlName="startDate"
-                data-testid="filter-start-date"
-                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-
-            <div class="flex flex-col gap-1">
-              <label class="text-xs font-medium text-slate-300" for="filter-end-date">
-                {{ "entry.filterEndDate" | transloco }}
-              </label>
-              <input
-                id="filter-end-date"
-                type="date"
-                formControlName="endDate"
-                data-testid="filter-end-date"
-                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
+            <oneiros-date-range-picker
+              inputId="filter-date-range"
+              data-testid="filter-date-range"
+              formControlName="dateRange"
+              [label]="'analytics.periodFilter' | transloco" />
           </div>
         }
       </form>
 
       @if (entriesPage() && !entriesLoading()) {
-        <div class="flex items-center justify-between text-xs text-slate-400">
-          <span>{{ "entry.resultsCount" | transloco: { total: entriesPage()?.totalElements ?? 0 } }}</span>
+        <div class="flex items-center justify-between text-xs text-secondary">
+          <span data-testid="timeline-results-count">
+            {{ "entry.resultsCount" | transloco: { total: entriesPage()!.totalElements } }}
+          </span>
         </div>
 
-        <div class="relative flex flex-col gap-4 border-l border-slate-800 pl-4 sm:pl-6" data-testid="entries-timeline">
+        <div class="flex flex-col gap-4">
           @for (entry of entriesPage()?.content ?? []; track entry.id) {
             <article
-              class="relative flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 transition-colors hover:border-slate-700"
+              class="flex flex-col gap-4 rounded-organic-lg border border-border-subtle bg-surface p-5 transition-colors hover:border-accent-primary/45 sm:p-6"
               data-testid="timeline-entry-card">
-              <span
-                class="absolute -left-[21px] top-6 h-2.5 w-2.5 rounded-full border-2 border-slate-950 sm:-left-[29px]"
-                [ngClass]="{
-                  'bg-indigo-400': entry.entryType === 'DREAM',
-                  'bg-emerald-400': entry.entryType === 'REFLECTION',
-                }"></span>
-
               <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div class="min-w-0 flex-auto">
-                  <div class="flex flex-wrap items-center gap-2 text-xs">
-                    <time class="font-medium text-slate-300" [attr.datetime]="entry.occurredAt">
+                  <div class="flex flex-wrap items-center gap-2 text-xs font-sans">
+                    <time class="font-medium text-secondary" [attr.datetime]="entry.occurredAt">
                       {{ entry.occurredAt | date: "dd/MM/yyyy" }}
                     </time>
 
                     <span
-                      class="rounded-md px-2 py-0.5 font-medium"
+                      class="rounded-organic-pill border px-2.5 py-0.5 font-medium"
                       [ngClass]="{
-                        'bg-indigo-950 text-indigo-200 border border-indigo-800/80': entry.entryType === 'DREAM',
-                        'bg-emerald-950 text-emerald-200 border border-emerald-800/80':
-                          entry.entryType === 'REFLECTION',
+                        'border-accent-primary/45 bg-accent-primary/15 text-accent-primary':
+                          entry.entryType === 'DREAM',
+                        'border-accent-warm/45 bg-accent-warm/15 text-accent-warm': entry.entryType === 'REFLECTION',
                       }">
                       {{ (entry.entryType === "DREAM" ? "entry.dream" : "entry.reflection") | transloco }}
                     </span>
 
+                    @if (entry.entryStatus === "DRAFT") {
+                      <span
+                        data-testid="entry-draft-badge"
+                        class="rounded-organic-pill border border-status-warning/50 bg-status-warning-bg px-2.5 py-0.5 font-semibold text-status-warning">
+                        {{ "entry.statuses.DRAFT" | transloco }}
+                      </span>
+                    }
+
                     @if (entry.entryType === "DREAM" && entry.dreamSubtype) {
-                      <span class="rounded-md border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-slate-300">
+                      <span
+                        class="rounded-organic-pill border border-border-subtle bg-elevated px-2.5 py-0.5 text-secondary">
                         {{ "entry.subtypes." + entry.dreamSubtype | transloco }}
                       </span>
                     }
 
                     @if (entry.entryType === "DREAM" && entry.clarityLevel !== null) {
-                      <span class="rounded-md border border-slate-700 bg-slate-950 px-2 py-0.5 text-slate-300">
+                      <span
+                        class="rounded-organic-pill border border-border-subtle bg-elevated px-2.5 py-0.5 text-secondary">
                         {{ "entry.clarityBadge" | transloco: { level: entry.clarityLevel } }}
                       </span>
                     }
 
                     @if (entry.freeAssociations) {
-                      <span class="rounded-md border border-indigo-900/70 bg-indigo-950/40 px-2 py-0.5 text-indigo-200">
+                      <span
+                        class="rounded-organic-pill border border-accent-primary/35 bg-elevated px-2.5 py-0.5 text-accent-primary">
                         {{ "entry.hasAssociations" | transloco }}
                       </span>
                     }
                   </div>
 
-                  <h2 class="mt-2 break-words text-lg font-semibold text-slate-100">
-                    <a class="transition-colors hover:text-indigo-300" [routerLink]="['/entries', entry.id]">
-                      {{ entry.title }}
+                  <h2 class="oneiros-prose-title mt-2.5 break-words text-xl font-semibold text-primary">
+                    <a
+                      class="transition-colors hover:text-accent-primary"
+                      [ngClass]="{ 'italic text-secondary': !entry.title }"
+                      [routerLink]="['/entries', entry.id]">
+                      {{ displayTitle(entry) }}
                     </a>
                   </h2>
 
-                  <p class="mt-1.5 line-clamp-3 whitespace-pre-line break-words text-sm leading-relaxed text-slate-300">
+                  <p class="oneiros-prose mt-2 line-clamp-3 whitespace-pre-line break-words text-primary/90">
                     {{ entry.rawNarrative }}
                   </p>
                 </div>
 
                 <div class="flex shrink-0 flex-wrap items-center gap-2">
                   <a
-                    class="rounded-lg border border-indigo-700/80 bg-indigo-950/40 px-3 py-1.5 text-xs font-medium text-indigo-200 transition-colors hover:bg-indigo-900/60"
+                    class="inline-flex min-h-11 items-center rounded-organic-sm border border-accent-primary/50 bg-accent-primary/15 px-3.5 py-2 text-xs font-semibold text-accent-primary transition-colors hover:bg-accent-primary/25"
                     [routerLink]="['/entries', entry.id]">
                     {{ "entry.viewDetails" | transloco }}
                   </a>
                   <a
-                    class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:bg-slate-800"
+                    class="inline-flex min-h-11 items-center rounded-organic-sm border border-border-subtle bg-elevated/60 px-3.5 py-2 text-xs font-medium text-primary transition-colors hover:bg-elevated"
                     [routerLink]="['/entries', entry.id, 'edit']">
                     {{ "common.edit" | transloco }}
                   </a>
                   <button
                     type="button"
-                    class="rounded-lg border border-rose-800/80 px-3 py-1.5 text-xs font-medium text-rose-300 transition-colors hover:bg-rose-950 disabled:cursor-not-allowed disabled:opacity-50"
+                    class="inline-flex min-h-11 items-center rounded-organic-sm border border-status-error/45 bg-status-error-bg px-3.5 py-2 text-xs font-medium text-status-error transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                     [disabled]="deletingId() === entry.id"
                     (click)="openDeleteModal(entry)">
                     {{ "common.delete" | transloco }}
@@ -315,28 +313,31 @@ const DEFAULT_ENTRIES_PAGE_SIZE = 10;
               </div>
 
               @if (entry.symbols.length > 0 || entry.emotions.length > 0 || entry.tags.length > 0) {
-                <div class="flex flex-wrap items-center gap-2 border-t border-slate-800/80 pt-3">
+                <div class="flex flex-wrap items-center gap-2 border-t border-border-subtle/70 pt-3">
                   @for (symbol of entry.symbols; track symbol.id) {
                     <span
-                      class="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-200">
+                      class="inline-flex items-center gap-1 rounded-organic-pill border border-border-subtle bg-elevated px-3 py-1 text-xs text-primary">
                       <span>{{ symbol.name }}</span>
                       @if (symbol.categoryName) {
-                        <span class="text-slate-500">({{ symbol.categoryName }})</span>
+                        <span class="text-secondary">({{ symbol.categoryName }})</span>
                       }
                     </span>
                   }
 
                   @for (emotion of entry.emotions; track emotion.id) {
                     <span
-                      class="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-200">
-                      <span class="h-2 w-2 shrink-0 rounded-full" [style.backgroundColor]="emotion.colorHex"></span>
+                      class="inline-flex items-center gap-1.5 rounded-organic-pill border bg-elevated px-3 py-1 text-xs font-medium text-primary"
+                      [style.border-color]="emotion.colorHex">
+                      <span [style.color]="emotion.colorHex">
+                        <oneiros-emotion-glyph [glyph]="emotion.glyph" size="sm" />
+                      </span>
                       <span>{{ emotion.name }}</span>
                     </span>
                   }
 
                   @for (tag of entry.tags; track tag.id) {
                     <span
-                      class="inline-flex items-center rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1 text-xs text-slate-400">
+                      class="inline-flex items-center rounded-organic-pill border border-border-subtle/80 bg-canvas/50 px-3 py-1 text-xs text-secondary">
                       #{{ tag.name }}
                     </span>
                   }
@@ -344,9 +345,23 @@ const DEFAULT_ENTRIES_PAGE_SIZE = 10;
               }
             </article>
           } @empty {
-            <p class="rounded-xl border border-dashed border-slate-800 p-10 text-center text-sm text-slate-400">
-              {{ "entry.emptyTimeline" | transloco }}
-            </p>
+            @if (hasActiveFilters()) {
+              <oneiros-empty-state
+                data-testid="timeline-search-empty-state"
+                illustration="lantern"
+                [title]="'emptyStates.search.title' | transloco"
+                [description]="'emptyStates.search.description' | transloco"
+                [actionLabel]="'emptyStates.search.action' | transloco"
+                (actionClick)="onClearFilters()" />
+            } @else {
+              <oneiros-empty-state
+                data-testid="timeline-empty-state"
+                illustration="open-book"
+                [title]="'emptyStates.timeline.title' | transloco"
+                [description]="'emptyStates.timeline.description' | transloco"
+                [actionLabel]="'nav.quickCapture' | transloco"
+                (actionClick)="onGoToLiminar()" />
+            }
           }
         </div>
 
@@ -354,7 +369,7 @@ const DEFAULT_ENTRIES_PAGE_SIZE = 10;
           <oneiros-pagination [page]="page" (pageChange)="onChangePage($event)" />
         }
       } @else {
-        <p class="py-12 text-center text-sm text-slate-400">{{ "common.loading" | transloco }}</p>
+        <p class="py-12 text-center text-sm text-secondary">{{ "common.loading" | transloco }}</p>
       }
     </section>
 
@@ -364,20 +379,20 @@ const DEFAULT_ENTRIES_PAGE_SIZE = 10;
         [(open)]="deleteModalOpen"
         (closedModal)="closeDeleteModal()">
         <div class="flex flex-col gap-5">
-          <p class="text-sm text-slate-300">
-            {{ "entry.deleteConfirmMessage" | transloco: { title: targetEntry.title } }}
+          <p class="text-sm text-secondary">
+            {{ "entry.deleteConfirmMessage" | transloco: { title: displayTitle(targetEntry) } }}
           </p>
           <div class="flex items-center justify-end gap-3">
             <button
               type="button"
-              class="rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-800"
+              class="min-h-11 rounded-organic-sm border border-border-subtle bg-elevated px-4 py-2 text-sm font-medium text-primary transition-colors hover:border-accent-primary/50"
               (click)="closeDeleteModal()">
               {{ "common.cancel" | transloco }}
             </button>
             <button
               type="button"
               data-testid="confirm-delete-entry"
-              class="rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-50"
+              class="min-h-11 rounded-organic-sm border border-status-error/50 bg-status-error-bg px-4 py-2 text-sm font-semibold text-status-error transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               [disabled]="deletingId() !== null"
               (click)="onConfirmDelete()">
               {{ "common.delete" | transloco }}
@@ -392,13 +407,14 @@ const DEFAULT_ENTRIES_PAGE_SIZE = 10;
   },
 })
 export class EntryListComponent extends BaseComponent implements OnInit {
-  readonly dreamSubtypes = DREAM_SUBTYPES;
-
   entriesPage = signal<IPage<IEntryDto> | null>(null);
   entriesLoading = signal<boolean>(false);
-  filtersOpen = signal<boolean>(true);
+  filtersOpen = signal<boolean>(false);
   activeFiltersCount = signal<number>(0);
   hasActiveFilters = computed<boolean>(() => this.activeFiltersCount() > 0);
+
+  selectedStatusFilter = signal<StatusFilterOption>("ALL");
+  selectedTypeFilter = signal<TypeFilterOption>("ALL");
 
   categories = signal<ISymbolCategoryDto[]>([]);
   symbols = signal<ISymbolDto[]>([]);
@@ -430,16 +446,79 @@ export class EntryListComponent extends BaseComponent implements OnInit {
   readonly #transloco = inject(TranslocoService);
   readonly #destroyRef = inject(DestroyRef);
 
+  #activeLang = toSignal(this.#transloco.langChanges$, {
+    initialValue: this.#transloco.getActiveLang() || "pt-BR",
+  });
+
+  statusFilterOptions = computed<ISegmentedOption<StatusFilterOption>[]>(() => {
+    this.#activeLang();
+
+    return [
+      { value: "ALL", label: this.#transloco.translate("entry.statuses.ALL") },
+      { value: "DRAFT", label: this.#transloco.translate("entry.statuses.DRAFT") },
+      { value: "PUBLISHED", label: this.#transloco.translate("entry.statuses.PUBLISHED") },
+    ];
+  });
+
+  entryTypeFilterOptions = computed<ISegmentedOption<TypeFilterOption>[]>(() => {
+    this.#activeLang();
+
+    return [
+      { value: "ALL", label: this.#transloco.translate("entry.allTypes") },
+      { value: "DREAM", label: this.#transloco.translate("entry.dream") },
+      { value: "REFLECTION", label: this.#transloco.translate("entry.reflection") },
+    ];
+  });
+
+  dreamSubtypeOptions = computed<ISelectOption<DreamSubtype>[]>(() => {
+    this.#activeLang();
+
+    return DREAM_SUBTYPES.map((subtype) => ({
+      value: subtype,
+      label: this.#transloco.translate(`entry.subtypes.${subtype}`),
+    }));
+  });
+
+  categoryOptions = computed<ISelectOption<string>[]>(() =>
+    this.categories().map((category) => ({
+      value: category.id,
+      label: category.name,
+    }))
+  );
+
+  symbolOptions = computed<ISelectOption<string>[]>(() =>
+    this.filteredSymbols().map((symbol) => ({
+      value: symbol.id,
+      label: symbol.name,
+      description: symbol.categoryName ?? undefined,
+    }))
+  );
+
+  emotionOptions = computed<ISelectOption<string>[]>(() =>
+    this.emotions().map((emotion) => ({
+      value: emotion.id,
+      label: emotion.name,
+      colorHex: emotion.colorHex,
+    }))
+  );
+
+  tagOptions = computed<ISelectOption<string>[]>(() =>
+    this.tags().map((tag) => ({
+      value: tag.id,
+      label: `#${tag.name}`,
+    }))
+  );
+
   entryFilterFg = this.fb.group<FormGroupOf<IEntryFilterForm>>({
     query: this.fb.control(null),
     entryType: this.fb.control(null),
     dreamSubtype: this.fb.control(null),
+    status: this.fb.control(null),
     categoryId: this.fb.control(null),
     symbolId: this.fb.control(null),
     emotionId: this.fb.control(null),
     tagId: this.fb.control(null),
-    startDate: this.fb.control(null),
-    endDate: this.fb.control(null),
+    dateRange: this.fb.control({ start: null, end: null }, { nonNullable: true }),
   });
 
   ngOnInit(): void {
@@ -449,24 +528,46 @@ export class EntryListComponent extends BaseComponent implements OnInit {
     this.#fetchEntries();
   }
 
+  displayTitle(entry: IEntryDto): string {
+    if (entry.title?.trim()) return entry.title;
+
+    return this.#transloco.translate(entry.entryType === "DREAM" ? "entry.untitledDream" : "entry.untitledReflection");
+  }
+
   onToggleFilters(): void {
     this.filtersOpen.update((open) => !open);
   }
 
+  onSelectStatusFilter(status: StatusFilterOption): void {
+    this.selectedStatusFilter.set(status);
+    this.entryFilterFg.controls.status.setValue(status === "ALL" ? null : status);
+  }
+
+  onSelectTypeFilter(type: TypeFilterOption): void {
+    this.selectedTypeFilter.set(type);
+    this.entryFilterFg.controls.entryType.setValue(type === "ALL" ? null : type);
+  }
+
+  onGoToLiminar(): void {
+    this.router.navigateByUrl("/liminar");
+  }
+
   onClearFilters(): void {
     this.selectedCategoryId.set(null);
+    this.selectedStatusFilter.set("ALL");
+    this.selectedTypeFilter.set("ALL");
     this.entryFilterFg.controls.dreamSubtype.enable({ emitEvent: false });
     this.entryFilterFg.reset(
       {
         query: null,
         entryType: null,
         dreamSubtype: null,
+        status: null,
         categoryId: null,
         symbolId: null,
         emotionId: null,
         tagId: null,
-        startDate: null,
-        endDate: null,
+        dateRange: { start: null, end: null },
       },
       { emitEvent: false }
     );
@@ -537,11 +638,17 @@ export class EntryListComponent extends BaseComponent implements OnInit {
   }
 
   #setupCombinedFilters(): void {
-    const { entryType, dreamSubtype, categoryId, symbolId, emotionId, tagId, startDate, endDate } =
+    const { entryType, dreamSubtype, status, categoryId, symbolId, emotionId, tagId, dateRange } =
       this.entryFilterFg.controls;
 
     entryType.valueChanges.pipe(takeUntilDestroyed(this.#destroyRef)).subscribe((selectedType) => {
+      this.selectedTypeFilter.set(selectedType ?? "ALL");
       this.#syncDreamSubtypeAvailability(selectedType);
+      this.#applyFilters();
+    });
+
+    status.valueChanges.pipe(takeUntilDestroyed(this.#destroyRef)).subscribe((selectedStatus) => {
+      this.selectedStatusFilter.set(selectedStatus ?? "ALL");
       this.#applyFilters();
     });
 
@@ -564,8 +671,7 @@ export class EntryListComponent extends BaseComponent implements OnInit {
       symbolId.valueChanges,
       emotionId.valueChanges,
       tagId.valueChanges,
-      startDate.valueChanges,
-      endDate.valueChanges
+      dateRange.valueChanges
     )
       .pipe(takeUntilDestroyed(this.#destroyRef))
       .subscribe(() => this.#applyFilters());
@@ -588,12 +694,13 @@ export class EntryListComponent extends BaseComponent implements OnInit {
       query: trimmedQuery,
       entryType: raw.entryType ?? undefined,
       dreamSubtype: raw.entryType === "REFLECTION" ? undefined : (raw.dreamSubtype ?? undefined),
+      status: raw.status ?? undefined,
       categoryId: raw.categoryId ?? undefined,
       symbolId: raw.symbolId ?? undefined,
       emotionId: raw.emotionId ?? undefined,
       tagId: raw.tagId ?? undefined,
-      startDate: raw.startDate || undefined,
-      endDate: raw.endDate || undefined,
+      startDate: raw.dateRange?.start || undefined,
+      endDate: raw.dateRange?.end || undefined,
     };
 
     const activeCount = Object.values(filters).filter((value) => value !== undefined).length;

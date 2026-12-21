@@ -1,4 +1,3 @@
-import { NgClass } from "@angular/common";
 import { Component, DestroyRef, inject, input, OnInit, output, signal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ReactiveFormsModule, Validators } from "@angular/forms";
@@ -6,6 +5,7 @@ import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { finalize } from "rxjs";
 import { BaseComponent } from "../../../../shared/base.component";
 import { FormGroupOf } from "../../../../shared/types/form-group-of.type";
+import { InputTextComponent, TextareaEditorialComponent } from "../../../../shared/ui";
 import { CustomValidators } from "../../../../shared/utils/custom-validators.util";
 import { ISymbolCategoryDto } from "../models/symbol-category-dto";
 import { ISymbolCategoryForm } from "../models/symbol-category-form";
@@ -14,57 +14,38 @@ import { SymbolCategoryService } from "../symbol-category.service";
 @Component({
   selector: "oneiros-symbol-category-form",
   standalone: true,
-  imports: [NgClass, ReactiveFormsModule, TranslocoPipe],
+  imports: [ReactiveFormsModule, TranslocoPipe, InputTextComponent, TextareaEditorialComponent],
   template: `
     <form class="grid gap-4" [formGroup]="symbolCategoryFg" (ngSubmit)="onSubmit()">
-      <div class="flex flex-col gap-1.5">
-        <label class="text-sm font-medium text-slate-200" for="category-name">
-          {{ "taxonomy.categories.name" | transloco }}
-        </label>
-        <input
-          id="category-name"
-          type="text"
-          formControlName="name"
-          class="w-full rounded-lg border bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          [ngClass]="{
-            'border-rose-500': !!errorHandler.showErrorMessageForKey(symbolCategoryFg, 'name'),
-            'border-slate-700': !errorHandler.showErrorMessageForKey(symbolCategoryFg, 'name'),
-          }"
-          [placeholder]="'taxonomy.categories.namePlaceholder' | transloco" />
-        @if (errorHandler.showErrorMessageForKey(symbolCategoryFg, "name"); as nameError) {
-          <span class="text-xs text-rose-400" role="alert">{{ nameError }}</span>
-        }
-      </div>
+      <oneiros-input-text
+        inputId="category-name"
+        formControlName="name"
+        [maxLength]="80"
+        [label]="'taxonomy.categories.name' | transloco"
+        [placeholder]="'taxonomy.categories.namePlaceholder' | transloco"
+        [error]="errorHandler.showErrorMessageForKey(symbolCategoryFg, 'name')"
+        [required]="true" />
 
-      <div class="flex flex-col gap-1.5">
-        <label class="text-sm font-medium text-slate-200" for="category-description">
-          {{ "taxonomy.categories.description" | transloco }}
-        </label>
-        <textarea
-          id="category-description"
-          rows="3"
-          formControlName="description"
-          class="w-full rounded-lg border bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          [ngClass]="{
-            'border-rose-500': !!errorHandler.showErrorMessageForKey(symbolCategoryFg, 'description'),
-            'border-slate-700': !errorHandler.showErrorMessageForKey(symbolCategoryFg, 'description'),
-          }"
-          [placeholder]="'taxonomy.categories.descriptionPlaceholder' | transloco"></textarea>
-        @if (errorHandler.showErrorMessageForKey(symbolCategoryFg, "description"); as descriptionError) {
-          <span class="text-xs text-rose-400" role="alert">{{ descriptionError }}</span>
-        }
-      </div>
+      <oneiros-textarea-editorial
+        inputId="category-description"
+        formControlName="description"
+        [minRows]="3"
+        [maxLength]="255"
+        [showCounter]="true"
+        [label]="'taxonomy.categories.description' | transloco"
+        [placeholder]="'taxonomy.categories.descriptionPlaceholder' | transloco"
+        [error]="errorHandler.showErrorMessageForKey(symbolCategoryFg, 'description')" />
 
       <div class="mt-2 flex items-center justify-end gap-2.5">
         <button
           type="button"
-          class="rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-800"
+          class="min-h-11 rounded-organic-sm border border-border-subtle bg-elevated px-4 py-2 text-sm font-medium text-primary transition-colors hover:border-accent-primary/50"
           (click)="onCancel()">
           {{ "common.cancel" | transloco }}
         </button>
         <button
           type="submit"
-          class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+          class="min-h-11 rounded-organic-sm bg-accent-primary px-5 py-2 text-sm font-semibold text-canvas transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           [disabled]="loading()">
           @if (loading()) {
             {{ "common.loading" | transloco }}

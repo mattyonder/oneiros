@@ -20,6 +20,10 @@ class CategoryTranslocoLoader implements TranslocoLoader {
         close: "Fechar",
         loading: "Carregando...",
       },
+      ui: { clear: "Limpar" },
+      emptyStates: {
+        taxonomy: { description: "Repertório pessoal." },
+      },
       taxonomy: {
         categories: {
           searchPlaceholder: "Filtrar categorias...",

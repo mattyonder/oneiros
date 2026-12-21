@@ -1,11 +1,16 @@
-import { NgClass } from "@angular/common";
-import { Component, DestroyRef, inject, input, OnInit, output, signal } from "@angular/core";
+import { Component, computed, DestroyRef, inject, input, OnInit, output, signal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ReactiveFormsModule, Validators } from "@angular/forms";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { finalize } from "rxjs";
 import { BaseComponent } from "../../../../shared/base.component";
 import { FormGroupOf } from "../../../../shared/types/form-group-of.type";
+import {
+  InputTextComponent,
+  ISelectOption,
+  SelectDropdownComponent,
+  TextareaEditorialComponent,
+} from "../../../../shared/ui";
 import { CustomValidators } from "../../../../shared/utils/custom-validators.util";
 import { ISymbolCategoryDto } from "../../symbol-categories/models/symbol-category-dto";
 import { ISymbolDto } from "../models/symbol-dto";
@@ -15,75 +20,57 @@ import { SymbolService } from "../symbol.service";
 @Component({
   selector: "oneiros-symbol-form",
   standalone: true,
-  imports: [NgClass, ReactiveFormsModule, TranslocoPipe],
+  imports: [
+    ReactiveFormsModule,
+    TranslocoPipe,
+    InputTextComponent,
+    SelectDropdownComponent,
+    TextareaEditorialComponent,
+  ],
   template: `
     <form class="grid gap-4" [formGroup]="symbolFg" (ngSubmit)="onSubmit()">
-      <div class="flex flex-col gap-1.5">
-        <label class="text-sm font-medium text-slate-200" for="symbol-name">
-          {{ "taxonomy.symbol.name" | transloco }}
-        </label>
-        <input
-          id="symbol-name"
-          type="text"
-          formControlName="name"
-          class="w-full rounded-lg border bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          [ngClass]="{
-            'border-rose-500': !!errorHandler.showErrorMessageForKey(symbolFg, 'name'),
-            'border-slate-700': !errorHandler.showErrorMessageForKey(symbolFg, 'name'),
-          }"
-          [placeholder]="'taxonomy.symbol.namePlaceholder' | transloco" />
-        @if (errorHandler.showErrorMessageForKey(symbolFg, "name"); as nameError) {
-          <span class="text-xs text-rose-400" role="alert">{{ nameError }}</span>
-        }
-      </div>
+      <oneiros-input-text
+        inputId="symbol-name"
+        formControlName="name"
+        [maxLength]="100"
+        [label]="'taxonomy.symbol.name' | transloco"
+        [placeholder]="'taxonomy.symbol.namePlaceholder' | transloco"
+        [error]="errorHandler.showErrorMessageForKey(symbolFg, 'name')"
+        [required]="true" />
 
-      <div class="flex flex-col gap-1.5">
-        <label class="text-sm font-medium text-slate-200" for="symbol-category">
-          {{ "taxonomy.symbol.category" | transloco }}
-        </label>
-        <select
-          id="symbol-category"
+      <div class="flex flex-col gap-1">
+        <oneiros-select-dropdown
+          inputId="symbol-category"
           formControlName="categoryId"
-          class="w-full rounded-lg border bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          [ngClass]="{
-            'border-rose-500': !!errorHandler.showErrorMessageForKey(symbolFg, 'categoryId'),
-            'border-slate-700': !errorHandler.showErrorMessageForKey(symbolFg, 'categoryId'),
-          }">
-          <option [ngValue]="null">{{ "taxonomy.symbol.selectCategory" | transloco }}</option>
-          @for (category of categories(); track category.id) {
-            <option [ngValue]="category.id">{{ category.name }}</option>
-          }
-        </select>
+          [label]="'taxonomy.symbol.category' | transloco"
+          [placeholder]="'taxonomy.symbol.selectCategory' | transloco"
+          [options]="categoryOptions()"
+          [searchable]="true"
+          [required]="true"
+          [error]="errorHandler.showErrorMessageForKey(symbolFg, 'categoryId')" />
         @if (categories().length === 0) {
-          <span class="text-xs text-amber-400">{{ "taxonomy.symbol.noCategoriesHint" | transloco }}</span>
-        }
-        @if (errorHandler.showErrorMessageForKey(symbolFg, "categoryId"); as categoryError) {
-          <span class="text-xs text-rose-400" role="alert">{{ categoryError }}</span>
+          <span class="text-xs text-status-warning">{{ "taxonomy.symbol.noCategoriesHint" | transloco }}</span>
         }
       </div>
 
-      <div class="flex flex-col gap-1.5">
-        <label class="text-sm font-medium text-slate-200" for="symbol-notes">
-          {{ "taxonomy.symbol.personalNotes" | transloco }}
-        </label>
-        <textarea
-          id="symbol-notes"
-          rows="4"
-          formControlName="personalNotes"
-          class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          [placeholder]="'taxonomy.symbol.personalNotesPlaceholder' | transloco"></textarea>
-      </div>
+      <oneiros-textarea-editorial
+        inputId="symbol-notes"
+        formControlName="personalNotes"
+        [minRows]="4"
+        [autoResize]="true"
+        [label]="'taxonomy.symbol.personalNotes' | transloco"
+        [placeholder]="'taxonomy.symbol.personalNotesPlaceholder' | transloco" />
 
       <div class="mt-2 flex items-center justify-end gap-2.5">
         <button
           type="button"
-          class="rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-800"
+          class="min-h-11 rounded-organic-sm border border-border-subtle bg-elevated px-4 py-2 text-sm font-medium text-primary transition-colors hover:border-accent-primary/50"
           (click)="onCancel()">
           {{ "common.cancel" | transloco }}
         </button>
         <button
           type="submit"
-          class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+          class="min-h-11 rounded-organic-sm bg-accent-primary px-5 py-2 text-sm font-semibold text-canvas transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           [disabled]="loading()">
           @if (loading()) {
             {{ "common.loading" | transloco }}
@@ -103,9 +90,17 @@ export class SymbolFormComponent extends BaseComponent implements OnInit {
 
   categories = input.required<ISymbolCategoryDto[]>();
   symbolToEdit = input<ISymbolDto | null>(null);
+  initialName = input<string | null>(null);
   emitCloseModal = output<void>();
   emitCloseModalAfterSuccess = output<boolean>();
   saved = output<ISymbolDto>();
+
+  categoryOptions = computed<ISelectOption<string>[]>(() =>
+    this.categories().map((category) => ({
+      value: category.id,
+      label: category.name,
+    }))
+  );
 
   readonly #symbolService = inject(SymbolService);
   readonly #transloco = inject(TranslocoService);
@@ -159,12 +154,20 @@ export class SymbolFormComponent extends BaseComponent implements OnInit {
 
   #setupInitialValue(): void {
     const editing = this.symbolToEdit();
-    if (!editing) return;
+    if (editing) {
+      this.symbolFg.patchValue({
+        categoryId: editing.categoryId,
+        name: editing.name,
+        personalNotes: editing.personalNotes,
+      });
+      return;
+    }
 
-    this.symbolFg.patchValue({
-      categoryId: editing.categoryId,
-      name: editing.name,
-      personalNotes: editing.personalNotes,
-    });
+    const suggestedName = this.initialName()?.trim();
+    if (suggestedName) {
+      this.symbolFg.patchValue({
+        name: suggestedName,
+      });
+    }
   }
 }

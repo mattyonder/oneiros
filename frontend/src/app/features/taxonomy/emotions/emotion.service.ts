@@ -4,7 +4,7 @@ import { Observable } from "rxjs";
 import { API_CONFIG } from "../../../core/config/api.config";
 import { IPage, PageRequest } from "../../../shared/models/page-dto";
 import { toParams } from "../../../shared/utils/params.util";
-import { IEmotionDto } from "./models/emotion-dto";
+import { IEmotionDto, IEmotionPresetDto } from "./models/emotion-dto";
 import { IEmotionFilter } from "./models/emotion-filter";
 import { IEmotionForm } from "./models/emotion-form";
 
@@ -20,6 +20,14 @@ export class EmotionService {
     const params = toParams(filters, pageRequest);
 
     return this.#http.get<IPage<IEmotionDto>>(this.baseUrl, { params });
+  }
+
+  getPresets$(): Observable<IEmotionPresetDto[]> {
+    return this.#http.get<IEmotionPresetDto[]>(`${this.baseUrl}/presets`);
+  }
+
+  importPresets$(): Observable<IEmotionDto[]> {
+    return this.#http.post<IEmotionDto[]>(`${this.baseUrl}/presets/import`, {});
   }
 
   create$(payload: IEmotionForm): Observable<IEmotionDto> {

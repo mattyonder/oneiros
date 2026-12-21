@@ -13,6 +13,9 @@ class TaxonomyTranslocoLoader implements TranslocoLoader {
   getTranslation(): Observable<Translation> {
     return of({
       common: { loading: "Carregando..." },
+      emptyStates: {
+        taxonomy: { description: "Repertório pessoal." },
+      },
       taxonomy: {
         title: "Taxonomia pessoal",
         subtitle: "Organize seu repertório.",
@@ -28,7 +31,7 @@ class TaxonomyTranslocoLoader implements TranslocoLoader {
           add: "Novo",
           empty: "Vazio",
         },
-        emotion: { searchPlaceholder: "Filtrar...", add: "Nova emoção", empty: "Vazio" },
+        emotion: { searchPlaceholder: "Filtrar...", add: "Nova emoção", presetsAction: "Presets", empty: "Vazio" },
         tag: { searchPlaceholder: "Filtrar...", add: "Nova tag", empty: "Vazio" },
       },
     });

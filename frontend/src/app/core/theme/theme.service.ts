@@ -1,6 +1,7 @@
 import { computed, DestroyRef, DOCUMENT, inject, Injectable, signal } from "@angular/core";
 import { catchError, EMPTY, finalize, map, Observable, of, tap } from "rxjs";
-import { AUTH_TOKEN_STORAGE_KEY, THEME_STORAGE_KEY } from "../config/api.config";
+import { AuthSessionStore } from "../auth/auth-session.store";
+import { THEME_STORAGE_KEY } from "../config/api.config";
 import { PreferenceStorageService } from "../storage/preference-storage.service";
 import { UserProfileService } from "../user/user-profile.service";
 import {
@@ -20,6 +21,7 @@ const CIRCADIAN_CHECK_INTERVAL_MS = 60_000;
 export class ThemeService {
   readonly #document = inject(DOCUMENT);
   readonly #storage = inject(PreferenceStorageService);
+  readonly #sessionStore = inject(AuthSessionStore);
   readonly #userProfileService = inject(UserProfileService);
   readonly #destroyRef = inject(DestroyRef);
 
@@ -53,7 +55,7 @@ export class ThemeService {
     this.#scheduleTransitionActivation();
     this.#startCircadianClock();
 
-    const token = this.#storage.get(AUTH_TOKEN_STORAGE_KEY);
+    const token = this.#sessionStore.accessToken();
     if (!token) return of(void 0);
 
     return this.syncFromAuthenticatedProfile$();
@@ -64,7 +66,7 @@ export class ThemeService {
 
     this.#applyPreference(preference);
 
-    const token = this.#storage.get(AUTH_TOKEN_STORAGE_KEY);
+    const token = this.#sessionStore.accessToken();
     if (!token) return of(void 0);
 
     this.#syncing.set(true);
@@ -82,7 +84,7 @@ export class ThemeService {
   }
 
   syncFromAuthenticatedProfile$(): Observable<void> {
-    const token = this.#storage.get(AUTH_TOKEN_STORAGE_KEY);
+    const token = this.#sessionStore.accessToken();
     if (!token) return of(void 0);
 
     return this.#userProfileService.getProfile$(token).pipe(

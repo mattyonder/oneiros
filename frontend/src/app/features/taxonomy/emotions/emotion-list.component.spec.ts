@@ -21,17 +21,57 @@ class EmotionTranslocoLoader implements TranslocoLoader {
         close: "Fechar",
         loading: "Carregando...",
       },
+      ui: {
+        clear: "Limpar",
+      },
+      emptyStates: {
+        taxonomy: { description: "Repertório pessoal." },
+      },
+      domain: {
+        emotions: {
+          quadrants: {
+            HIGH_ENERGY_POSITIVE: { title: "Alta energia · Positiva", description: "" },
+            HIGH_ENERGY_NEGATIVE: { title: "Alta energia · Negativa", description: "" },
+            LOW_ENERGY_NEGATIVE: { title: "Baixa energia · Negativa", description: "" },
+            LOW_ENERGY_POSITIVE: { title: "Baixa energia · Positiva", description: "" },
+          },
+          glyphs: {
+            star: "Estrela",
+            sun: "Sol",
+            triangle: "Triângulo",
+            diamond: "Losango",
+            droplet: "Gota",
+            wave: "Onda",
+            circle: "Círculo",
+            leaf: "Folha",
+          },
+          colorGlyph: {
+            quadrantLabel: "Quadrante",
+            noQuadrant: "Livre",
+            colorLabel: "Cor",
+            customHexLabel: "Hex",
+            invalidHex: "Hex inválido",
+            glyphLabel: "Glifo",
+            noGlyph: "Sem glifo",
+            previewLabel: "Prévia",
+            previewFallback: "Nome",
+          },
+        },
+      },
       taxonomy: {
         emotion: {
           searchPlaceholder: "Filtrar emoções...",
           add: "Nova emoção",
+          presetsAction: "Presets calibrados",
+          presetsModalTitle: "Presets emocionais calibrados",
+          presetsModalDescription: "Importação opcional.",
+          importPresets: "Importar presets faltantes",
+          presetsImported: "Presets emocionais importados com sucesso.",
+          presetsEmpty: "Sem presets.",
           createTitle: "Adicionar emoção",
           editTitle: "Editar emoção",
           name: "Nome",
           namePlaceholder: "Nome",
-          colorHex: "Cor",
-          colorPickerLabel: "Seletor visual",
-          colorHint: "Padrão #64748B.",
           empty: "Nenhuma emoção cadastrada.",
           created: "Emoção cadastrada com sucesso.",
           updated: "Emoção atualizada com sucesso.",
@@ -76,30 +116,56 @@ describe("EmotionListComponent e EmotionFormComponent", () => {
     httpMock.verify();
   });
 
-  it("deve validar formato hexadecimal inválido no formulário de emoção", async () => {
+  it("deve integrar ColorGlyphPicker enviando quadrant, glyph e colorHex normalizado", async () => {
     const fixture = TestBed.createComponent(EmotionFormComponent);
     await fixture.whenStable();
 
-    fixture.componentInstance.emotionFg.setValue({
-      name: "Serenidade",
-      colorHex: "azul",
+    const component = fixture.componentInstance;
+    component.emotionFg.patchValue({
+      name: "Assombro",
+      colorHex: "#ecbc5e",
+      colorGlyph: {
+        quadrant: "HIGH_ENERGY_POSITIVE",
+        colorHex: "#ecbc5e",
+        glyph: "star",
+      },
     });
 
-    fixture.componentInstance.onSubmit();
-    await fixture.whenStable();
+    component.onSubmit();
 
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      "Informe uma cor hexadecimal no formato #RRGGBB."
-    );
-    httpMock.expectNone("http://localhost:8080/api/emotions");
+    const postReq = httpMock.expectOne("http://localhost:8080/api/emotions");
+    expect(postReq.request.method).toBe("POST");
+    expect(postReq.request.body).toEqual({
+      name: "Assombro",
+      colorHex: "#ECBC5E",
+      quadrant: "HIGH_ENERGY_POSITIVE",
+      glyph: "star",
+    });
+    postReq.flush({
+      id: "emo-2",
+      name: "Assombro",
+      colorHex: "#ECBC5E",
+      quadrant: "HIGH_ENERGY_POSITIVE",
+      glyph: "star",
+      createdAt: "2026-12-21T10:00:00Z",
+    });
   });
 
-  it("deve listar emoções e criar nova emoção normalizando cor hexadecimal para maiúsculo", async () => {
+  it("deve listar emoções com glifo e quadrante e permitir consultar e importar presets calibrados", async () => {
     const fixture = TestBed.createComponent(EmotionListComponent);
     fixture.detectChanges();
 
     httpMock.expectOne("http://localhost:8080/api/emotions?page=0&size=10&sort=name,asc").flush({
-      content: [{ id: "emo-1", name: "Calma", colorHex: "#38BDF8", createdAt: "2026-12-15T10:00:00Z" }],
+      content: [
+        {
+          id: "emo-1",
+          name: "Serenidade",
+          colorHex: "#67C9B1",
+          quadrant: "LOW_ENERGY_POSITIVE",
+          glyph: "circle",
+          createdAt: "2026-12-15T10:00:00Z",
+        },
+      ],
       page: 0,
       size: 10,
       totalElements: 1,
@@ -111,27 +177,36 @@ describe("EmotionListComponent e EmotionFormComponent", () => {
     await fixture.whenStable();
 
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.textContent).toContain("Calma");
-    expect(element.textContent).toContain("#38BDF8");
+    expect(element.textContent).toContain("Serenidade");
+    expect(element.textContent).toContain("Baixa energia · Positiva");
+    expect(element.querySelector("oneiros-emotion-glyph")).not.toBeNull();
 
-    fixture.componentInstance.openModal();
+    (element.querySelector('[data-testid="open-emotion-presets"]') as HTMLButtonElement).click();
+
+    const presetsReq = httpMock.expectOne("http://localhost:8080/api/emotions/presets");
+    expect(presetsReq.request.method).toBe("GET");
+    presetsReq.flush([
+      { name: "Êxtase", colorHex: "#ECBC5E", quadrant: "HIGH_ENERGY_POSITIVE", glyph: "star" },
+      { name: "Serenidade", colorHex: "#67C9B1", quadrant: "LOW_ENERGY_POSITIVE", glyph: "circle" },
+    ]);
     await fixture.whenStable();
 
-    const nameInput = element.querySelector("#emotion-name") as HTMLInputElement;
-    nameInput.value = "Curiosidade";
-    nameInput.dispatchEvent(new Event("input"));
+    expect(element.querySelector('[data-testid="emotion-presets-modal"]')?.textContent).toContain("Êxtase");
 
-    const colorInput = element.querySelector("#emotion-color-hex") as HTMLInputElement;
-    colorInput.value = "#a855f7";
-    colorInput.dispatchEvent(new Event("input"));
+    (element.querySelector('[data-testid="import-emotion-presets"]') as HTMLButtonElement).click();
 
-    const form = element.querySelector("form") as HTMLFormElement;
-    form.dispatchEvent(new Event("submit"));
-
-    const postReq = httpMock.expectOne("http://localhost:8080/api/emotions");
-    expect(postReq.request.method).toBe("POST");
-    expect(postReq.request.body).toEqual({ name: "Curiosidade", colorHex: "#A855F7" });
-    postReq.flush({ id: "emo-2", name: "Curiosidade", colorHex: "#A855F7", createdAt: "2026-12-15T11:00:00Z" });
+    const importReq = httpMock.expectOne("http://localhost:8080/api/emotions/presets/import");
+    expect(importReq.request.method).toBe("POST");
+    importReq.flush([
+      {
+        id: "emo-3",
+        name: "Êxtase",
+        colorHex: "#ECBC5E",
+        quadrant: "HIGH_ENERGY_POSITIVE",
+        glyph: "star",
+        createdAt: "2026-12-21T10:00:00Z",
+      },
+    ]);
 
     httpMock
       .expectOne("http://localhost:8080/api/emotions?page=0&size=10&sort=name,asc")

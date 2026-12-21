@@ -1,138 +1,151 @@
 import { HttpClient } from "@angular/common/http";
-import { computed, DOCUMENT, inject, Injectable, signal } from "@angular/core";
+import { inject, Injectable } from "@angular/core";
 import { Router } from "@angular/router";
-import { Observable, tap } from "rxjs";
-import { API_CONFIG, AUTH_TOKEN_STORAGE_KEY, AUTH_USER_STORAGE_KEY } from "../config/api.config";
+import { catchError, finalize, map, Observable, of, shareReplay, switchMap, tap, throwError } from "rxjs";
+import { API_CONFIG } from "../config/api.config";
 import { LanguageService } from "../i18n/language.service";
 import { ThemeService } from "../theme/theme.service";
-import { IAuthResponseDto, IAuthUserDto, ILoginRequestDto, IRegisterRequestDto } from "./models/auth-dto";
+import { IUserProfileDto } from "../user/models/user-profile-dto";
+import { UserProfileService } from "../user/user-profile.service";
+import { AuthSessionStore } from "./auth-session.store";
+import {
+  IAuthResponseDto,
+  IAuthUserDto,
+  ILoginRequestDto,
+  IRefreshTokenRequestDto,
+  IRegisterRequestDto,
+} from "./models/auth-dto";
+import { SESSION_STORAGE_ADAPTER, WebSessionStorageAdapter } from "./session-storage.adapter";
 
 @Injectable({
   providedIn: "root",
 })
 export class AuthService {
   readonly #http = inject(HttpClient);
-  readonly #document = inject(DOCUMENT);
   readonly #apiConfig = inject(API_CONFIG);
+  readonly #sessionStore = inject(AuthSessionStore);
   readonly #languageService = inject(LanguageService);
   readonly #themeService = inject(ThemeService);
+  readonly #userProfileService = inject(UserProfileService);
   readonly #router = inject(Router);
+  readonly #injectedSessionStorage = inject(SESSION_STORAGE_ADAPTER, { optional: true });
+  readonly #defaultSessionStorage = inject(WebSessionStorageAdapter);
+  readonly #sessionStorage = this.#injectedSessionStorage ?? this.#defaultSessionStorage;
 
-  #token = signal<string | null>(null);
-  token = this.#token.asReadonly();
+  #refreshInFlight$: Observable<string> | null = null;
 
-  #currentUser = signal<IAuthUserDto | null>(null);
-  currentUser = this.#currentUser.asReadonly();
-
-  isAuthenticated = computed<boolean>(() => Boolean(this.#token()));
-
-  constructor() {
-    this.restoreSession();
-  }
+  token = this.#sessionStore.accessToken;
+  currentUser = this.#sessionStore.currentUser;
+  isAuthenticated = this.#sessionStore.isAuthenticated;
 
   login$(payload: ILoginRequestDto): Observable<IAuthResponseDto> {
     return this.#http
-      .post<IAuthResponseDto>(`${this.#apiConfig.apiUrl}/auth/login`, payload)
-      .pipe(tap((res) => this.#persistSession(res)));
+      .post<IAuthResponseDto>(`${this.#apiConfig.apiUrl}/auth/login`, payload, { withCredentials: true })
+      .pipe(tap((res) => this.#applySession(res)));
   }
 
   register$(payload: IRegisterRequestDto): Observable<IAuthResponseDto> {
     return this.#http
-      .post<IAuthResponseDto>(`${this.#apiConfig.apiUrl}/auth/register`, payload)
-      .pipe(tap((res) => this.#persistSession(res)));
+      .post<IAuthResponseDto>(`${this.#apiConfig.apiUrl}/auth/register`, payload, { withCredentials: true })
+      .pipe(tap((res) => this.#applySession(res)));
   }
 
-  restoreSession(): void {
-    const storedToken = this.#readStorage(AUTH_TOKEN_STORAGE_KEY);
-    if (!storedToken || this.#isTokenExpired(storedToken)) {
-      this.clearSession();
-      return;
-    }
+  bootstrapSession$(): Observable<void> {
+    return this.refreshSession$().pipe(
+      switchMap((token) =>
+        this.#userProfileService.getProfile$(token).pipe(
+          tap((profile) => this.syncFromProfile(profile)),
+          map(() => void 0),
+          catchError(() => of(void 0))
+        )
+      ),
+      catchError(() => {
+        this.clearSession();
 
-    this.#token.set(storedToken);
-    this.#currentUser.set(this.#parseStoredUser(this.#readStorage(AUTH_USER_STORAGE_KEY)));
+        return of(void 0);
+      })
+    );
+  }
+
+  refreshSession$(): Observable<string> {
+    if (this.#refreshInFlight$) return this.#refreshInFlight$;
+
+    const storedRefreshToken = this.#sessionStorage.getRefreshToken();
+    const body: IRefreshTokenRequestDto = storedRefreshToken ? { refreshToken: storedRefreshToken } : {};
+
+    this.#refreshInFlight$ = this.#http
+      .post<IAuthResponseDto>(`${this.#apiConfig.apiUrl}/auth/refresh`, body, { withCredentials: true })
+      .pipe(
+        tap((res) => this.#applySession(res)),
+        map((res) => res.token),
+        catchError((error) => {
+          this.clearSession();
+
+          return throwError(() => error);
+        }),
+        finalize(() => {
+          this.#refreshInFlight$ = null;
+        }),
+        shareReplay(1)
+      );
+
+    return this.#refreshInFlight$;
+  }
+
+  syncFromProfile(profile: IUserProfileDto): void {
+    const user: IAuthUserDto = {
+      id: profile.id,
+      name: profile.name,
+      email: profile.email,
+      preferredLanguage: profile.preferredLanguage,
+      preferredTheme: profile.preferredTheme,
+    };
+    this.#sessionStore.setUser(user);
+    this.#languageService.applyAuthenticatedLanguage(profile.preferredLanguage);
+    this.#themeService.hydrateFromProfile(profile.preferredTheme);
+  }
+
+  setSessionForTesting(token: string, user: IAuthUserDto | null): void {
+    this.#sessionStore.setSession(token, user);
   }
 
   clearSession(): void {
-    this.#removeStorage(AUTH_TOKEN_STORAGE_KEY);
-    this.#removeStorage(AUTH_USER_STORAGE_KEY);
-    this.#token.set(null);
-    this.#currentUser.set(null);
+    this.#sessionStorage.clear();
+    this.#sessionStore.clear();
+  }
+
+  logout$(): Observable<void> {
+    const storedRefreshToken = this.#sessionStorage.getRefreshToken();
+    const body: IRefreshTokenRequestDto = storedRefreshToken ? { refreshToken: storedRefreshToken } : {};
+
+    return this.#http.post<void>(`${this.#apiConfig.apiUrl}/auth/logout`, body, { withCredentials: true }).pipe(
+      catchError(() => of(void 0)),
+      tap(() => {
+        this.clearSession();
+        this.#router.navigate(["/login"]);
+      })
+    );
   }
 
   logout(): void {
-    this.clearSession();
-    this.#router.navigate(["/login"]);
+    this.logout$().subscribe();
   }
 
-  #persistSession(response: IAuthResponseDto): void {
-    this.#writeStorage(AUTH_TOKEN_STORAGE_KEY, response.token);
-    this.#writeStorage(AUTH_USER_STORAGE_KEY, JSON.stringify(response.user));
-    this.#token.set(response.token);
-    this.#currentUser.set(response.user);
+  logoutAll$(): Observable<void> {
+    return this.#http.post<void>(`${this.#apiConfig.apiUrl}/auth/logout-all`, {}, { withCredentials: true }).pipe(
+      tap(() => {
+        this.clearSession();
+        this.#router.navigate(["/login"]);
+      })
+    );
+  }
+
+  #applySession(response: IAuthResponseDto): void {
+    this.#sessionStore.setSession(response.token, response.user);
+    if (response.refreshToken) {
+      this.#sessionStorage.setRefreshToken(response.refreshToken);
+    }
     this.#languageService.applyAuthenticatedLanguage(response.user.preferredLanguage);
     this.#themeService.hydrateFromProfile(response.user.preferredTheme);
-  }
-
-  #isTokenExpired(token: string): boolean {
-    const parts = token.split(".");
-    if (parts.length !== 3) return false;
-
-    const decoded = this.#decodeBase64Url(parts[1]);
-    if (!decoded) return false;
-
-    const payload = this.#parseJson<{ exp?: number }>(decoded);
-    if (!payload || typeof payload.exp !== "number") return false;
-
-    return payload.exp * 1000 <= Date.now();
-  }
-
-  #decodeBase64Url(segment: string): string | null {
-    const atobFn = this.#document.defaultView?.atob;
-    if (!atobFn) return null;
-
-    const normalized = segment.replace(/-/g, "+").replace(/_/g, "/");
-    const padding = normalized.length % 4 === 0 ? "" : "=".repeat(4 - (normalized.length % 4));
-
-    try {
-      return atobFn(normalized + padding);
-    } catch {
-      return null;
-    }
-  }
-
-  #parseStoredUser(raw: string | null): IAuthUserDto | null {
-    if (!raw) return null;
-
-    return this.#parseJson<IAuthUserDto>(raw);
-  }
-
-  #parseJson<T>(raw: string): T | null {
-    try {
-      return JSON.parse(raw) as T;
-    } catch {
-      return null;
-    }
-  }
-
-  #readStorage(key: string): string | null {
-    const storage = this.#document.defaultView?.localStorage;
-    if (!storage) return null;
-
-    return storage.getItem(key);
-  }
-
-  #writeStorage(key: string, value: string): void {
-    const storage = this.#document.defaultView?.localStorage;
-    if (!storage) return;
-
-    storage.setItem(key, value);
-  }
-
-  #removeStorage(key: string): void {
-    const storage = this.#document.defaultView?.localStorage;
-    if (!storage) return;
-
-    storage.removeItem(key);
   }
 }
