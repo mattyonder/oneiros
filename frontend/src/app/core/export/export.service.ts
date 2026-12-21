@@ -1,9 +1,18 @@
 import { HttpClient, HttpParams, HttpResponse } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
 import { map, Observable } from "rxjs";
+import { EntryType } from "../../features/entries/models/entry-dto";
 import { IEntryFilter } from "../../features/entries/models/entry-filter";
 import { API_CONFIG } from "../config/api.config";
 import { FILE_DOWNLOAD_ADAPTER } from "./file-download.adapter";
+
+export interface IDossierExportOptions {
+  startDate?: string | null;
+  endDate?: string | null;
+  includeDrafts?: boolean;
+  includeFreeAssociations?: boolean;
+  entryType?: EntryType | null;
+}
 
 export function extractFilenameFromDisposition(contentDisposition: string | null, fallback: string): string {
   if (!contentDisposition) return fallback;
@@ -89,11 +98,46 @@ export class ExportService {
       .pipe(map((response) => this.#handleBlobDownload(response, fallback)));
   }
 
+  exportDossierPdf$(options: IDossierExportOptions = {}): Observable<string> {
+    const params = this.#buildDossierFilterParams(options);
+    const fallback = `oneiros-dossier-${formatCurrentIsoDate()}.pdf`;
+
+    return this.#http
+      .get(`${this.#apiConfig.apiUrl}/exports/dossier/pdf`, {
+        params,
+        responseType: "blob",
+        observe: "response",
+      })
+      .pipe(map((response) => this.#handleBlobDownload(response, fallback)));
+  }
+
   #handleBlobDownload(response: HttpResponse<Blob>, fallbackFilename: string): string {
     const filename = extractFilenameFromDisposition(response.headers.get("Content-Disposition"), fallbackFilename);
     const blob = response.body ?? new Blob();
     this.#downloadAdapter.download(blob, filename);
     return filename;
+  }
+
+  #buildDossierFilterParams(options: IDossierExportOptions): HttpParams {
+    let params = new HttpParams();
+
+    if (options.startDate) {
+      params = params.set("startDate", options.startDate);
+    }
+    if (options.endDate) {
+      params = params.set("endDate", options.endDate);
+    }
+    if (typeof options.includeDrafts === "boolean") {
+      params = params.set("includeDrafts", String(options.includeDrafts));
+    }
+    if (typeof options.includeFreeAssociations === "boolean") {
+      params = params.set("includeFreeAssociations", String(options.includeFreeAssociations));
+    }
+    if (options.entryType) {
+      params = params.set("entryType", options.entryType);
+    }
+
+    return params;
   }
 
   #buildExportFilterParams(filters: IEntryFilter): HttpParams {

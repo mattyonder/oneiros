@@ -530,6 +530,27 @@
     "markdownSuccess": "Markdown file exported successfully.",
     "markdownZipSuccess": "Obsidian Markdown archive exported successfully.",
     "jsonBackupSuccess": "Full JSON backup exported successfully.",
-    "downloadError": "Could not generate the export file right now."
+    "downloadError": "Could not generate the export file right now.",
+    "dossier": {
+      "openAction": "Generate therapeutic dossier (PDF)",
+      "timelineShortcut": "PDF Dossier",
+      "modalTitle": "Therapeutic PDF dossier",
+      "modalDescription": "Assemble a chronological editorial document ready for offline reading or sharing with a practitioner.",
+      "quickPeriod": "Quick period presets",
+      "last30Days": "Last 30 days",
+      "last90Days": "Last 90 days",
+      "allTime": "All time",
+      "periodLabel": "Date range",
+      "periodHint": "Leave empty to include your entire recorded history.",
+      "entryTypeLabel": "Entry types",
+      "includeAssociationsLabel": "Include free associations",
+      "includeAssociationsHint": "Keeps raw descriptive narratives physically separate from free association notes.",
+      "includeDraftsLabel": "Include drafts",
+      "includeDraftsHint": "Also includes entries still saved as drafts from Liminar Mode.",
+      "neutralityNote": "This PDF compiles only your own chronological records and objective frequency indicators, with no automated interpretations or diagnoses.",
+      "generateAction": "Generate PDF dossier",
+      "success": "Therapeutic PDF dossier generated successfully.",
+      "error": "Could not generate the PDF dossier right now."
+    }
   }
 }

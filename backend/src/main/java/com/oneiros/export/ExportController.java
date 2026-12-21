@@ -57,6 +57,18 @@ public class ExportController extends AuthenticatedController {
                 .body(backup);
     }
 
+    @GetMapping("/dossier/pdf")
+    public ResponseEntity<byte[]> exportDossierPdf(
+            @ModelAttribute DossierExportFilter filter,
+            Locale locale
+    ) {
+        ExportedFile file = exportService.exportDossierPdf(currentUserId(), filter, locale);
+        return ResponseEntity.ok()
+                .contentType(file.mediaType())
+                .header(HttpHeaders.CONTENT_DISPOSITION, attachmentHeader(file.filename()))
+                .body(file.content());
+    }
+
     private String attachmentHeader(String filename) {
         return ContentDisposition.attachment()
                 .filename(filename)

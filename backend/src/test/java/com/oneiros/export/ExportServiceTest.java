@@ -80,12 +80,17 @@ class ExportServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private DossierExportRepository dossierExportRepository;
+
     private MarkdownExportFormatter markdownExportFormatter;
+    private DossierPdfGenerator dossierPdfGenerator;
     private ExportService exportService;
 
     @BeforeEach
     void setUp() {
         markdownExportFormatter = new MarkdownExportFormatter();
+        dossierPdfGenerator = new DossierPdfGenerator();
         exportService = new ExportService(
                 entryRepository,
                 symbolRepository,
@@ -94,7 +99,9 @@ class ExportServiceTest {
                 tagRepository,
                 recallLogRepository,
                 userRepository,
-                markdownExportFormatter
+                dossierExportRepository,
+                markdownExportFormatter,
+                dossierPdfGenerator
         );
     }
 

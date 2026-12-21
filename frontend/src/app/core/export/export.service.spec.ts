@@ -127,4 +127,36 @@ describe("ExportService", () => {
 
     await expect(errorPromise).rejects.toMatchObject({ status: 500 });
   });
+
+  it("deve baixar dossiê terapêutico em PDF enviando período, toggles e tipo de entrada", async () => {
+    const filenamePromise = firstValueFrom(
+      service.exportDossierPdf$({
+        startDate: "2026-12-01",
+        endDate: "2026-12-21",
+        includeDrafts: true,
+        includeFreeAssociations: false,
+        entryType: "DREAM",
+      })
+    );
+
+    const req = httpMock.expectOne((request) => request.url === "http://localhost:8080/api/exports/dossier/pdf");
+    expect(req.request.method).toBe("GET");
+    expect(req.request.responseType).toBe("blob");
+    expect(req.request.params.get("startDate")).toBe("2026-12-01");
+    expect(req.request.params.get("endDate")).toBe("2026-12-21");
+    expect(req.request.params.get("includeDrafts")).toBe("true");
+    expect(req.request.params.get("includeFreeAssociations")).toBe("false");
+    expect(req.request.params.get("entryType")).toBe("DREAM");
+
+    const pdfBlob = new Blob(["%PDF-1.4"], { type: "application/pdf" });
+    req.flush(pdfBlob, {
+      headers: new HttpHeaders({
+        "Content-Disposition": 'attachment; filename="oneiros-dossie-2026-12-21.pdf"',
+      }),
+    });
+
+    const filename = await filenamePromise;
+    expect(filename).toBe("oneiros-dossie-2026-12-21.pdf");
+    expect(downloadAdapter.download).toHaveBeenCalledWith(pdfBlob, "oneiros-dossie-2026-12-21.pdf");
+  });
 });

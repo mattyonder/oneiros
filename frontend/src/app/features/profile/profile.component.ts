@@ -13,6 +13,7 @@ import { THEME_PREFERENCES, ThemePreference } from "../../core/theme/theme.type"
 import { IUserProfileDto } from "../../core/user/models/user-profile-dto";
 import { UserProfileService } from "../../core/user/user-profile.service";
 import { BaseComponent } from "../../shared/base.component";
+import { DossierExportModalComponent } from "../../shared/components/dossier-export-modal/dossier-export-modal.component";
 import {
   InputPasswordComponent,
   InputTextComponent,
@@ -24,7 +25,14 @@ import { CustomValidators } from "../../shared/utils/custom-validators.util";
 @Component({
   selector: "oneiros-profile",
   standalone: true,
-  imports: [ReactiveFormsModule, TranslocoPipe, InputPasswordComponent, InputTextComponent, SegmentedControlComponent],
+  imports: [
+    ReactiveFormsModule,
+    TranslocoPipe,
+    DossierExportModalComponent,
+    InputPasswordComponent,
+    InputTextComponent,
+    SegmentedControlComponent,
+  ],
   template: `
     <section class="mx-auto flex w-full max-w-3xl flex-col gap-6" data-testid="profile-screen">
       <header class="flex flex-col gap-1.5">
@@ -182,7 +190,15 @@ import { CustomValidators } from "../../shared/utils/custom-validators.util";
             <p class="text-xs text-secondary">{{ "export.sovereigntySubtitle" | transloco }}</p>
           </div>
 
-          <div class="flex flex-col gap-3 sm:flex-row">
+          <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <button
+              type="button"
+              data-testid="profile-export-dossier-button"
+              class="min-h-11 flex-1 rounded-organic-md bg-accent-primary px-4 py-2.5 text-sm font-semibold text-canvas transition-opacity hover:opacity-90"
+              (click)="openDossierModal()">
+              {{ "export.dossier.openAction" | transloco }}
+            </button>
+
             <button
               type="button"
               data-testid="profile-export-markdown-button"
@@ -235,6 +251,10 @@ import { CustomValidators } from "../../shared/utils/custom-validators.util";
         </section>
       }
     </section>
+
+    @if (dossierModalOpen()) {
+      <oneiros-dossier-export-modal [(open)]="dossierModalOpen" />
+    }
   `,
   host: {
     class: "block w-full",
@@ -248,6 +268,7 @@ export class ProfileComponent extends BaseComponent implements OnInit {
   sessionActionLoading = signal<boolean>(false);
   exportingMarkdownVault = signal<boolean>(false);
   exportingJsonBackup = signal<boolean>(false);
+  dossierModalOpen = signal<boolean>(false);
 
   readonly #userProfileService = inject(UserProfileService);
   readonly #authService = inject(AuthService);
@@ -399,6 +420,10 @@ export class ProfileComponent extends BaseComponent implements OnInit {
   onReplayOnboarding(): void {
     const userId = this.profile()?.id ?? this.#authService.currentUser()?.id ?? null;
     this.#onboardingService.openReplay(userId);
+  }
+
+  openDossierModal(): void {
+    this.dossierModalOpen.set(true);
   }
 
   onExportMarkdownVault(): void {

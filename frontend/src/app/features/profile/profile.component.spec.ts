@@ -17,7 +17,7 @@ import { ProfileComponent } from "./profile.component";
 class ProfileTranslocoLoader implements TranslocoLoader {
   getTranslation(): Observable<Translation> {
     return of({
-      common: { loading: "Carregando..." },
+      common: { loading: "Carregando...", cancel: "Cancelar", close: "Fechar" },
       auth: {
         name: "Nome",
         namePlaceholder: "Seu nome",
@@ -42,6 +42,19 @@ class ProfileTranslocoLoader implements TranslocoLoader {
         syncError: "Erro tema",
       },
       ui: {
+        clear: "Limpar",
+        close: "Fechar",
+        today: "Hoje",
+        date: {
+          rangePlaceholder: "Selecionar período",
+          selectStart: "Data inicial",
+          selectEnd: "Data final",
+          invalidRange: "Intervalo inválido.",
+          previousMonth: "Mês anterior",
+          nextMonth: "Próximo mês",
+          previousYear: "Ano anterior",
+          nextYear: "Próximo ano",
+        },
         showPassword: "Mostrar senha",
         hidePassword: "Ocultar senha",
         passwordStrength: {
@@ -77,6 +90,11 @@ class ProfileTranslocoLoader implements TranslocoLoader {
         guideSubtitle: "Reveja o guia quando quiser.",
         replayOnboarding: "Rever guia de boas vindas",
       },
+      entry: {
+        allTypes: "Todos os tipos",
+        dream: "Sonho",
+        reflection: "Reflexão",
+      },
       export: {
         sovereigntySection: "Soberania de dados",
         sovereigntySubtitle: "Seus sonhos pertencem a você.",
@@ -86,6 +104,26 @@ class ProfileTranslocoLoader implements TranslocoLoader {
         markdownZipSuccess: "Cofre exportado.",
         jsonBackupSuccess: "Backup JSON exportado.",
         downloadError: "Erro ao exportar.",
+        dossier: {
+          openAction: "Gerar dossiê terapêutico (PDF)",
+          modalTitle: "Dossiê terapêutico em PDF",
+          modalDescription: "Monte um documento editorial.",
+          quickPeriod: "Atalhos de período",
+          last30Days: "Últimos 30 dias",
+          last90Days: "Últimos 90 dias",
+          allTime: "Todo o período",
+          periodLabel: "Recorte temporal",
+          periodHint: "Opcional.",
+          entryTypeLabel: "Tipos de registro",
+          includeAssociationsLabel: "Incluir associações livres",
+          includeAssociationsHint: "Separado do relato.",
+          includeDraftsLabel: "Incluir rascunhos",
+          includeDraftsHint: "Inclui rascunhos.",
+          neutralityNote: "Sem interpretações automáticas.",
+          generateAction: "Gerar dossiê em PDF",
+          success: "Dossiê gerado.",
+          error: "Erro no dossiê.",
+        },
       },
       validation: { required: "Obrigatório." },
       error: { unexpected: "Erro inesperado." },
@@ -240,5 +278,10 @@ describe("ProfileComponent", () => {
 
     expect(downloadAdapter.download).toHaveBeenCalledWith(zipBlob, "oneiros-obsidian-2026-12-21.zip");
     expect(downloadAdapter.download).toHaveBeenCalledWith(jsonBlob, "oneiros-backup-2026-12-21.json");
+
+    (compiled.querySelector('[data-testid="profile-export-dossier-button"]') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.dossierModalOpen()).toBe(true);
+    expect(compiled.querySelector('[data-testid="dossier-export-form"]')).not.toBeNull();
   });
 });

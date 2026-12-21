@@ -53,6 +53,7 @@ public class ExportService {
 
     public static final String BACKUP_SCHEMA_VERSION = "2.0";
     public static final String BACKUP_SOURCE = "oneiros";
+    public static final int DOSSIER_RANKING_LIMIT = 8;
     public static final MediaType MARKDOWN_MEDIA_TYPE = new MediaType("text", "markdown", StandardCharsets.UTF_8);
     public static final MediaType ZIP_MEDIA_TYPE = MediaType.parseMediaType("application/zip");
 
@@ -67,7 +68,9 @@ public class ExportService {
     private final TagRepository tagRepository;
     private final RecallLogRepository recallLogRepository;
     private final UserRepository userRepository;
+    private final DossierExportRepository dossierExportRepository;
     private final MarkdownExportFormatter markdownExportFormatter;
+    private final DossierPdfGenerator dossierPdfGenerator;
 
     @Transactional(readOnly = true)
     public ExportedFile exportEntryMarkdown(UUID userId, UUID entryId, Locale locale) {
@@ -150,6 +153,118 @@ public class ExportService {
                 backupEntries,
                 recallLogs.stream().map(JsonBackupResponse.BackupRecallLog::from).toList()
         );
+    }
+
+    @Transactional(readOnly = true)
+    public ExportedFile exportDossierPdf(UUID userId, DossierExportFilter filter, Locale locale) {
+        DossierExportFilter effectiveFilter = filter != null ? filter : DossierExportFilter.empty();
+        validateDateRange(effectiveFilter.startDate(), effectiveFilter.endDate());
+
+        User user = userRepository.findProfileById(userId)
+                .orElseThrow(UserNotFoundException::new);
+
+        List<Entry> entries = dossierExportRepository.findChronologicalEntries(userId, effectiveFilter);
+        DossierMetricsProjection metrics = dossierExportRepository.findPeriodMetrics(userId, effectiveFilter);
+        List<DossierSubtypeCountProjection> dreamSubtypes = dossierExportRepository.findDreamSubtypeDistribution(
+                userId,
+                effectiveFilter
+        );
+        long recallLogsCount = dossierExportRepository.countRecallLogsInPeriod(
+                userId,
+                effectiveFilter.startDate(),
+                effectiveFilter.endDate()
+        );
+        List<DossierRankingProjection> topSymbols = dossierExportRepository.findTopSymbols(
+                userId,
+                effectiveFilter,
+                DOSSIER_RANKING_LIMIT
+        );
+        List<DossierRankingProjection> topEmotions = dossierExportRepository.findTopEmotions(
+                userId,
+                effectiveFilter,
+                DOSSIER_RANKING_LIMIT
+        );
+        List<DossierRankingProjection> topTags = dossierExportRepository.findTopTags(
+                userId,
+                effectiveFilter,
+                DOSSIER_RANKING_LIMIT
+        );
+
+        List<DossierDocumentData.DossierEntryItem> dossierEntries = buildDossierEntryItems(userId, entries);
+        LocalDate generatedDate = LocalDate.now(ZoneOffset.UTC);
+
+        DossierDocumentData documentData = DossierDocumentData.builder()
+                .userName(user.getName())
+                .generatedDate(generatedDate)
+                .filter(effectiveFilter)
+                .totalEntries(metrics != null ? metrics.getTotalEntries() : 0L)
+                .dreamCount(metrics != null ? metrics.getDreamCount() : 0L)
+                .reflectionCount(metrics != null ? metrics.getReflectionCount() : 0L)
+                .draftCount(metrics != null ? metrics.getDraftCount() : 0L)
+                .recallLogsCount(recallLogsCount)
+                .averageDreamClarity(metrics != null ? metrics.getAverageDreamClarity() : null)
+                .firstOccurredAt(metrics != null ? metrics.getFirstOccurredAt() : null)
+                .lastOccurredAt(metrics != null ? metrics.getLastOccurredAt() : null)
+                .dreamSubtypes(dreamSubtypes)
+                .topSymbols(topSymbols)
+                .topEmotions(topEmotions)
+                .topTags(topTags)
+                .entries(dossierEntries)
+                .build();
+
+        byte[] pdfBytes = dossierPdfGenerator.generate(documentData, locale);
+        String filename = dossierPdfGenerator.buildFilename(generatedDate, locale);
+        return new ExportedFile(filename, MediaType.APPLICATION_PDF, pdfBytes);
+    }
+
+    private List<DossierDocumentData.DossierEntryItem> buildDossierEntryItems(UUID userId, List<Entry> entries) {
+        if (entries.isEmpty()) {
+            return List.of();
+        }
+
+        List<UUID> entryIds = entries.stream().map(Entry::getId).toList();
+        Map<UUID, List<UUID>> symbolIdsByEntry = groupLinks(
+                entryRepository.findSymbolLinksByUserIdAndEntryIds(userId, entryIds)
+        );
+        Map<UUID, List<UUID>> emotionIdsByEntry = groupLinks(
+                entryRepository.findEmotionLinksByUserIdAndEntryIds(userId, entryIds)
+        );
+        Map<UUID, List<UUID>> tagIdsByEntry = groupLinks(
+                entryRepository.findTagLinksByUserIdAndEntryIds(userId, entryIds)
+        );
+
+        Set<UUID> referencedSymbolIds = flattenIds(symbolIdsByEntry);
+        Set<UUID> referencedEmotionIds = flattenIds(emotionIdsByEntry);
+        Set<UUID> referencedTagIds = flattenIds(tagIdsByEntry);
+
+        Map<UUID, Symbol> symbolsById = referencedSymbolIds.isEmpty()
+                ? Map.of()
+                : symbolRepository.findAllByUserIdAndIdIn(userId, referencedSymbolIds)
+                        .stream()
+                        .collect(Collectors.toMap(Symbol::getId, Function.identity()));
+        Map<UUID, SymbolCategory> categoriesById = referencedSymbolIds.isEmpty()
+                ? Map.of()
+                : loadCategoriesById(userId);
+        Map<UUID, Emotion> emotionsById = referencedEmotionIds.isEmpty()
+                ? Map.of()
+                : emotionRepository.findAllByUserIdAndIdIn(userId, referencedEmotionIds)
+                        .stream()
+                        .collect(Collectors.toMap(Emotion::getId, Function.identity()));
+        Map<UUID, Tag> tagsById = referencedTagIds.isEmpty()
+                ? Map.of()
+                : tagRepository.findAllByUserIdAndIdIn(userId, referencedTagIds)
+                        .stream()
+                        .collect(Collectors.toMap(Tag::getId, Function.identity()));
+
+        return entries.stream()
+                .map(entry -> DossierDocumentData.DossierEntryItem.builder()
+                        .entry(entry)
+                        .symbols(resolveItems(symbolIdsByEntry.get(entry.getId()), symbolsById, Symbol::getName))
+                        .categoriesById(categoriesById)
+                        .emotions(resolveItems(emotionIdsByEntry.get(entry.getId()), emotionsById, Emotion::getName))
+                        .tags(resolveItems(tagIdsByEntry.get(entry.getId()), tagsById, Tag::getName))
+                        .build())
+                .toList();
     }
 
     private byte[] buildMarkdownZip(UUID userId, List<Entry> entries, Locale locale) {

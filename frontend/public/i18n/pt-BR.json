@@ -530,6 +530,27 @@
     "markdownSuccess": "Arquivo Markdown exportado com sucesso.",
     "markdownZipSuccess": "Pacote Markdown para Obsidian exportado com sucesso.",
     "jsonBackupSuccess": "Backup completo em JSON exportado com sucesso.",
-    "downloadError": "Não foi possível gerar o arquivo de exportação agora."
+    "downloadError": "Não foi possível gerar o arquivo de exportação agora.",
+    "dossier": {
+      "openAction": "Gerar dossiê terapêutico (PDF)",
+      "timelineShortcut": "Dossiê PDF",
+      "modalTitle": "Dossiê terapêutico em PDF",
+      "modalDescription": "Monte um documento editorial em ordem cronológica, pronto para leitura offline ou compartilhamento com um profissional.",
+      "quickPeriod": "Atalhos de período",
+      "last30Days": "Últimos 30 dias",
+      "last90Days": "Últimos 90 dias",
+      "allTime": "Todo o período",
+      "periodLabel": "Recorte temporal",
+      "periodHint": "Deixe vazio para incluir todo o histórico disponível.",
+      "entryTypeLabel": "Tipos de registro",
+      "includeAssociationsLabel": "Incluir associações livres",
+      "includeAssociationsHint": "Mantém o relato descritivo separado das notas de associação livre.",
+      "includeDraftsLabel": "Incluir rascunhos",
+      "includeDraftsHint": "Adiciona também capturas ainda salvas como rascunho no Modo Liminar.",
+      "neutralityNote": "Este PDF reúne apenas seus registros autorais em ordem cronológica e indicadores objetivos de recorrência, sem interpretações ou diagnósticos automáticos.",
+      "generateAction": "Gerar dossiê em PDF",
+      "success": "Dossiê terapêutico em PDF gerado com sucesso.",
+      "error": "Não foi possível gerar o dossiê em PDF agora."
+    }
   }
 }

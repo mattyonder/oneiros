@@ -7,6 +7,7 @@ import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { finalize, forkJoin, merge, switchMap, tap } from "rxjs";
 import { ExportService } from "../../../core/export/export.service";
 import { BaseComponent } from "../../../shared/base.component";
+import { DossierExportModalComponent } from "../../../shared/components/dossier-export-modal/dossier-export-modal.component";
 import { ModalContentComponent } from "../../../shared/components/modal-content/modal-content.component";
 import { PaginationComponent } from "../../../shared/components/pagination/pagination.component";
 import { IPage, PageRequest } from "../../../shared/models/page-dto";
@@ -50,6 +51,7 @@ type TypeFilterOption = "ALL" | EntryType;
     ReactiveFormsModule,
     RouterLink,
     TranslocoPipe,
+    DossierExportModalComponent,
     ModalContentComponent,
     PaginationComponent,
     DateRangePickerComponent,
@@ -225,14 +227,24 @@ type TypeFilterOption = "ALL" | EntryType;
             {{ "entry.resultsCount" | transloco: { total: entriesPage()!.totalElements } }}
           </span>
 
-          <button
-            type="button"
-            data-testid="timeline-export-zip-button"
-            class="inline-flex min-h-11 items-center rounded-organic-sm border border-border-subtle bg-surface px-3.5 py-2 text-xs font-medium text-primary transition-colors hover:border-accent-primary/60 hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
-            [disabled]="exportingZip() || entriesPage()!.totalElements === 0"
-            (click)="onExportFilteredMarkdown()">
-            {{ (exportingZip() ? "export.exporting" : "export.exportFilteredMarkdown") | transloco }}
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="timeline-export-dossier-button"
+              class="inline-flex min-h-11 items-center rounded-organic-sm border border-accent-primary/45 bg-accent-primary/10 px-3.5 py-2 text-xs font-medium text-accent-primary transition-colors hover:bg-accent-primary/20"
+              (click)="openDossierModal()">
+              {{ "export.dossier.timelineShortcut" | transloco }}
+            </button>
+
+            <button
+              type="button"
+              data-testid="timeline-export-zip-button"
+              class="inline-flex min-h-11 items-center rounded-organic-sm border border-border-subtle bg-surface px-3.5 py-2 text-xs font-medium text-primary transition-colors hover:border-accent-primary/60 hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
+              [disabled]="exportingZip() || entriesPage()!.totalElements === 0"
+              (click)="onExportFilteredMarkdown()">
+              {{ (exportingZip() ? "export.exporting" : "export.exportFilteredMarkdown") | transloco }}
+            </button>
+          </div>
         </div>
 
         <div class="flex flex-col gap-4">
@@ -411,6 +423,13 @@ type TypeFilterOption = "ALL" | EntryType;
         </div>
       </oneiros-modal-content>
     }
+
+    @if (dossierModalOpen()) {
+      <oneiros-dossier-export-modal
+        [(open)]="dossierModalOpen"
+        [initialDateRange]="entryFilterFg.controls.dateRange.value"
+        [initialEntryType]="entryFilterFg.controls.entryType.value" />
+    }
   `,
   host: {
     class: "block w-full",
@@ -443,6 +462,7 @@ export class EntryListComponent extends BaseComponent implements OnInit {
   entryToDelete = signal<IEntryDto | null>(null);
   deletingId = signal<string | null>(null);
   exportingZip = signal<boolean>(false);
+  dossierModalOpen = signal<boolean>(false);
 
   params$ = new ParamsSubjectBuilder<IEntryFilter>(
     {},
@@ -562,6 +582,10 @@ export class EntryListComponent extends BaseComponent implements OnInit {
 
   onGoToLiminar(): void {
     this.router.navigateByUrl("/liminar");
+  }
+
+  openDossierModal(): void {
+    this.dossierModalOpen.set(true);
   }
 
   onExportFilteredMarkdown(): void {

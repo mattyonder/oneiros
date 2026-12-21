@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.lowagie.text.pdf.PdfReader;
+import com.lowagie.text.pdf.parser.PdfTextExtractor;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
@@ -185,6 +187,56 @@ class ExportIntegrationTest {
                 .doesNotContain("passwordHash")
                 .doesNotContain("refreshTokens")
                 .doesNotContain("tokenHash");
+
+        MvcResult dossierResult = mockMvc.perform(get("/api/exports/dossier/pdf")
+                        .param("startDate", "2026-12-01")
+                        .param("endDate", "2026-12-31")
+                        .param("includeDrafts", "false")
+                        .param("includeFreeAssociations", "true")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA)
+                        .header(HttpHeaders.ORIGIN, "http://localhost:4200")
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "pt-BR"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_PDF_VALUE))
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, "Content-Disposition"))
+                .andReturn();
+
+        byte[] dossierBytes = dossierResult.getResponse().getContentAsByteArray();
+        assertThat(new String(dossierBytes, 0, 5, StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
+        try (PdfReader reader = new PdfReader(dossierBytes)) {
+            PdfTextExtractor extractor = new PdfTextExtractor(reader);
+            StringBuilder pdfText = new StringBuilder();
+            for (int page = 1; page <= reader.getNumberOfPages(); page++) {
+                pdfText.append(extractor.getTextFromPage(page)).append('\n');
+            }
+            assertThat(pdfText.toString())
+                    .contains("Dossiê de Repertório Onírico")
+                    .contains("Ana Export")
+                    .contains("Farol na neblina")
+                    .contains("Associações Livres")
+                    .contains("Serenidade");
+        }
+
+        MvcResult dossierBResult = mockMvc.perform(get("/api/exports/dossier/pdf")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenB)
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "pt-BR"))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        try (PdfReader readerB = new PdfReader(dossierBResult.getResponse().getContentAsByteArray())) {
+            String textB = new PdfTextExtractor(readerB).getTextFromPage(1);
+            assertThat(textB)
+                    .contains("Bruno Export")
+                    .doesNotContain("Farol na neblina");
+        }
+
+        mockMvc.perform(get("/api/exports/dossier/pdf")
+                        .param("startDate", "2026-12-31")
+                        .param("endDate", "2026-12-01")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA)
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "pt-BR"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.startDate").isNotEmpty());
     }
 
     private String registerAndExtractToken(String name, String email, String password) throws Exception {

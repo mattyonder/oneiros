@@ -32,6 +32,7 @@ class EntryListTranslocoLoader implements TranslocoLoader {
       ui: {
         clear: "Limpar",
         close: "Fechar",
+        today: "Hoje",
         selectOption: "Selecione uma opção",
         searchOptions: "Buscar opções...",
         noOptions: "Nenhuma opção encontrada.",
@@ -111,6 +112,26 @@ class EntryListTranslocoLoader implements TranslocoLoader {
         exporting: "Preparando arquivo...",
         markdownZipSuccess: "Pacote exportado.",
         downloadError: "Erro ao exportar.",
+        dossier: {
+          timelineShortcut: "Dossiê PDF",
+          modalTitle: "Dossiê terapêutico em PDF",
+          modalDescription: "Monte um documento editorial.",
+          quickPeriod: "Atalhos de período",
+          last30Days: "Últimos 30 dias",
+          last90Days: "Últimos 90 dias",
+          allTime: "Todo o período",
+          periodLabel: "Recorte temporal",
+          periodHint: "Opcional.",
+          entryTypeLabel: "Tipos de registro",
+          includeAssociationsLabel: "Incluir associações livres",
+          includeAssociationsHint: "Separado do relato.",
+          includeDraftsLabel: "Incluir rascunhos",
+          includeDraftsHint: "Inclui rascunhos.",
+          neutralityNote: "Sem interpretações automáticas.",
+          generateAction: "Gerar dossiê em PDF",
+          success: "Dossiê gerado.",
+          error: "Erro no dossiê.",
+        },
       },
       error: {
         unexpected: "Erro inesperado.",
@@ -480,5 +501,34 @@ describe("EntryListComponent", () => {
 
     expect(downloadAdapter.download).toHaveBeenCalledWith(blob, "oneiros-obsidian-2026-12-21.zip");
     expect(component.exportingZip()).toBe(false);
+
+    component.entryFilterFg.controls.dateRange.setValue({ start: "2026-12-01", end: "2026-12-21" });
+    responderPaginaEntradas([criarEntrada()]);
+    await fixture.whenStable();
+
+    const dossierShortcutBtn = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="timeline-export-dossier-button"]'
+    ) as HTMLButtonElement;
+    dossierShortcutBtn.click();
+    await fixture.whenStable();
+
+    expect(component.dossierModalOpen()).toBe(true);
+    const dossierSubmit = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="dossier-submit-button"]'
+    ) as HTMLButtonElement;
+    dossierSubmit.click();
+
+    const dossierReq = httpMock.expectOne((req) => req.url === "http://localhost:8080/api/exports/dossier/pdf");
+    expect(dossierReq.request.params.get("startDate")).toBe("2026-12-01");
+    expect(dossierReq.request.params.get("endDate")).toBe("2026-12-21");
+    const pdfBlob = new Blob(["%PDF-1.4"], { type: "application/pdf" });
+    dossierReq.flush(pdfBlob, {
+      headers: new HttpHeaders({
+        "Content-Disposition": 'attachment; filename="oneiros-dossie-2026-12-21.pdf"',
+      }),
+    });
+    await fixture.whenStable();
+
+    expect(downloadAdapter.download).toHaveBeenCalledWith(pdfBlob, "oneiros-dossie-2026-12-21.pdf");
   });
 });
