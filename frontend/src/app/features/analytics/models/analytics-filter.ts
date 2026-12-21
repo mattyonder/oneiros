@@ -11,3 +11,13 @@ export interface IAnalyticsFilterForm {
   dateRange: IDateRangeValue;
   period: TimelinePeriod;
 }
+
+export interface IDreamClimateFilter {
+  month?: string;
+  includeDrafts?: boolean;
+}
+
+export interface IWeeklySummaryFilter {
+  weekStart?: string;
+  includeDrafts?: boolean;
+}

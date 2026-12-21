@@ -142,6 +142,155 @@ class AnalyticsIntegrationTest {
                 .andExpect(jsonPath("$.edges.length()").value(0));
     }
 
+    @Test
+    void deveCalcularClimaOniricoMensalEResumoSemanalComQuadrantesDraftsRecallLogsEIsolamento() throws Exception {
+        String tokenA = registerAndExtractToken("Clima A", "clima.a.t29@oneiros.dev", "SenhaForte1");
+        String tokenB = registerAndExtractToken("Clima B", "clima.b.t29@oneiros.dev", "SenhaForte1");
+
+        String categoryId = createAndExtractId(tokenA, "/api/symbol-categories", """
+                {
+                  "name": "Natureza"
+                }
+                """);
+        String oceanId = createAndExtractId(tokenA, "/api/symbols", """
+                {
+                  "categoryId": "%s",
+                  "name": "Oceano"
+                }
+                """.formatted(categoryId));
+        String serenityId = createAndExtractId(tokenA, "/api/emotions", """
+                {
+                  "name": "Serenidade",
+                  "colorHex": "#67C9B1",
+                  "quadrant": "LOW_ENERGY_POSITIVE",
+                  "glyph": "circle"
+                }
+                """);
+        String tensionId = createAndExtractId(tokenA, "/api/emotions", """
+                {
+                  "name": "Tensão",
+                  "colorHex": "#D88FC8",
+                  "quadrant": "HIGH_ENERGY_NEGATIVE",
+                  "glyph": "diamond"
+                }
+                """);
+
+        createAndExtractId(tokenA, "/api/entries", """
+                {
+                  "title": "Semana anterior",
+                  "entryType": "DREAM",
+                  "entryStatus": "PUBLISHED",
+                  "clarityLevel": 3,
+                  "occurredAt": "2026-12-10",
+                  "rawNarrative": "Registro na semana anterior.",
+                  "emotionIds": ["%s"]
+                }
+                """.formatted(tensionId));
+
+        createAndExtractId(tokenA, "/api/entries", """
+                {
+                  "title": "Primeiro sonho da semana",
+                  "entryType": "DREAM",
+                  "entryStatus": "PUBLISHED",
+                  "clarityLevel": 5,
+                  "occurredAt": "2026-12-15",
+                  "rawNarrative": "Oceano calmo sob estrelas.",
+                  "symbolIds": ["%s"],
+                  "emotionIds": ["%s"]
+                }
+                """.formatted(oceanId, serenityId));
+
+        createAndExtractId(tokenA, "/api/entries", """
+                {
+                  "title": "Segundo sonho da semana",
+                  "entryType": "DREAM",
+                  "entryStatus": "PUBLISHED",
+                  "clarityLevel": 4,
+                  "occurredAt": "2026-12-16",
+                  "rawNarrative": "Retorno ao oceano tranquilo.",
+                  "symbolIds": ["%s"],
+                  "emotionIds": ["%s"]
+                }
+                """.formatted(oceanId, serenityId));
+
+        createAndExtractId(tokenA, "/api/entries", """
+                {
+                  "entryType": "DREAM",
+                  "entryStatus": "DRAFT",
+                  "occurredAt": "2026-12-17",
+                  "rawNarrative": "Rascunho liminar."
+                }
+                """);
+
+        mockMvc.perform(post("/api/recall-logs")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "loggedDate": "2026-12-18"
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/analytics/climate")
+                        .param("month", "2026-12")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.month").value("2026-12"))
+                .andExpect(jsonPath("$.totalEntries").value(3))
+                .andExpect(jsonPath("$.totalRecallLogs").value(1))
+                .andExpect(jsonPath("$.activeDays").value(4))
+                .andExpect(jsonPath("$.days.length()").value(4))
+                .andExpect(jsonPath("$.days[1].dominantQuadrant").value("LOW_ENERGY_POSITIVE"))
+                .andExpect(jsonPath("$.days[1].dominantEmotion.glyph").value("circle"))
+                .andExpect(jsonPath("$.days[3].hasRecallLog").value(true));
+
+        mockMvc.perform(get("/api/analytics/climate")
+                        .param("month", "2026-12")
+                        .param("includeDrafts", "true")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalEntries").value(4))
+                .andExpect(jsonPath("$.activeDays").value(5));
+
+        mockMvc.perform(get("/api/analytics/climate")
+                        .param("month", "2026-99")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA)
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "pt-BR"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.month").value("O mês informado deve estar no formato YYYY-MM."));
+
+        mockMvc.perform(get("/api/analytics/weekly-summary")
+                        .param("weekStart", "2026-12-17")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.startDate").value("2026-12-14"))
+                .andExpect(jsonPath("$.endDate").value("2026-12-20"))
+                .andExpect(jsonPath("$.totalEntries").value(2))
+                .andExpect(jsonPath("$.dreamCount").value(2))
+                .andExpect(jsonPath("$.recallLogCount").value(1))
+                .andExpect(jsonPath("$.activeDaysCount").value(3))
+                .andExpect(jsonPath("$.averageClarity").value(4.5))
+                .andExpect(jsonPath("$.previousWeekTotalEntries").value(1))
+                .andExpect(jsonPath("$.entriesDelta").value(1))
+                .andExpect(jsonPath("$.topSymbols[0].name").value("Oceano"))
+                .andExpect(jsonPath("$.recurrences.length()").value(2));
+
+        mockMvc.perform(get("/api/analytics/climate")
+                        .param("month", "2026-12")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenB))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalEntries").value(0))
+                .andExpect(jsonPath("$.activeDays").value(0));
+
+        mockMvc.perform(get("/api/analytics/weekly-summary")
+                        .param("weekStart", "2026-12-14")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenB))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalEntries").value(0))
+                .andExpect(jsonPath("$.recurrences.length()").value(0));
+    }
+
     private String createAndExtractId(String token, String path, String body) throws Exception {
         MvcResult result = mockMvc.perform(post(path)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)

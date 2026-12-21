@@ -15,6 +15,20 @@ class AnalyticsTranslocoLoader implements TranslocoLoader {
     return of({
       common: {
         loading: "Carregando...",
+        close: "Fechar",
+      },
+      nav: {
+        quickCapture: "Captura Liminar",
+      },
+      domain: {
+        emotions: {
+          quadrants: {
+            HIGH_ENERGY_POSITIVE: { title: "Alta energia · Positiva" },
+            HIGH_ENERGY_NEGATIVE: { title: "Alta energia · Negativa" },
+            LOW_ENERGY_NEGATIVE: { title: "Baixa energia · Negativa" },
+            LOW_ENERGY_POSITIVE: { title: "Baixa energia · Positiva" },
+          },
+        },
       },
       ui: {
         clear: "Limpar",
@@ -80,6 +94,53 @@ class AnalyticsTranslocoLoader implements TranslocoLoader {
         sharedEntries: "{{count}} entrada(s) em comum",
         noConnections: "Sem coocorrências.",
         visibleElements: "Elementos visíveis",
+        climate: {
+          title: "Clima onírico mensal",
+          subtitle: "Distribuição emocional.",
+          currentMonth: "Mês atual",
+          entriesCount: "{{count}} entrada(s)",
+          activeDaysCount: "{{count}} dia(s)",
+          recallLogsCount: "{{count}} sem lembrança",
+          includeDrafts: "Incluir rascunhos",
+          emptyTitle: "Sem clima",
+          emptyDescription: "Sem registros.",
+          legendTitle: "Legenda",
+          noRecallLegend: "Não lembrei hoje",
+          noEmotionLegend: "Sem emoção",
+          selectDayHint: "Selecione um dia.",
+          dayEntryCount: "{{count}} entrada(s)",
+          dayNoEmotions: "Sem emoções.",
+          openDayEntries: "Abrir entradas",
+          dayAriaWithQuadrant: "{{date}}",
+          dayAriaRecallOnly: "{{date}}",
+          dayAriaEntriesOnly: "{{date}}",
+          dayAriaEmpty: "{{date}}",
+        },
+        weekly: {
+          title: "Resumo semanal objetivo",
+          subtitle: "Panorama factual.",
+          previousWeek: "Semana anterior",
+          nextWeek: "Próxima semana",
+          currentWeek: "Semana atual",
+          emptyTitle: "Semana vazia",
+          emptyDescription: "Sem registros.",
+          synthesisBase: "{{entries}} entradas, {{activeDays}} dias.",
+          synthesisTopSymbol: "{{name}} ({{count}})",
+          synthesisTopEmotion: "{{name}} ({{count}})",
+          entries: "Entradas",
+          typeBreakdown: "{{dreams}}/{{reflections}}",
+          consistency: "Constância",
+          recallIncluded: "{{count}} sem lembrança",
+          averageClarity: "Clareza",
+          clarityHint: "Média",
+          recurrencesTitle: "Recorrências",
+          recurrencesHint: "2+ entradas",
+          topSymbols: "Símbolos",
+          topEmotions: "Emoções",
+          quadrantShare: "Quadrantes",
+          detectedRecurrences: "Recorrências",
+          entriesCountShort: "{{count}}",
+        },
       },
       error: {
         unexpected: "Erro inesperado.",
@@ -163,12 +224,52 @@ describe("AnalyticsComponent", () => {
     const fixture = TestBed.createComponent(AnalyticsComponent);
     fixture.detectChanges();
 
+    httpMock
+      .expectOne((req) => req.url === "http://localhost:8080/api/analytics/weekly-summary")
+      .flush({
+        startDate: "2026-12-14",
+        endDate: "2026-12-20",
+        totalEntries: 0,
+        dreamCount: 0,
+        reflectionCount: 0,
+        draftCount: 0,
+        recallLogCount: 0,
+        activeDaysCount: 0,
+        averageClarity: null,
+        previousWeekTotalEntries: 0,
+        entriesDelta: 0,
+        previousWeekActiveDays: 0,
+        previousWeekRecallLogs: 0,
+        topSymbols: [],
+        topEmotions: [],
+        topTags: [],
+        quadrants: [],
+        unassignedEmotionCount: 0,
+        recurrences: [],
+      });
+    httpMock
+      .expectOne((req) => req.url === "http://localhost:8080/api/analytics/climate")
+      .flush({
+        month: "2026-12",
+        startDate: "2026-12-01",
+        endDate: "2026-12-31",
+        totalEntries: 0,
+        totalDreamEntries: 0,
+        totalReflectionEntries: 0,
+        totalRecallLogs: 0,
+        activeDays: 0,
+        days: [],
+        quadrantDistribution: [],
+        unassignedEmotionCount: 0,
+      });
     httpMock.expectOne("http://localhost:8080/api/analytics/summary?period=MONTH").flush(criarResumo());
     httpMock.expectOne("http://localhost:8080/api/analytics/graph").flush(criarGrafo());
 
     await fixture.whenStable();
 
     const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector("[data-testid='weekly-summary-section']")).not.toBeNull();
+    expect(element.querySelector("[data-testid='dream-climate-section']")).not.toBeNull();
     expect(element.querySelector("[data-testid='kpi-total-entries']")?.textContent?.trim()).toBe("10");
     expect(element.querySelector("[data-testid='kpi-dream-count']")?.textContent?.trim()).toBe("7");
     expect(element.querySelector("[data-testid='kpi-reflection-count']")?.textContent?.trim()).toBe("3");
@@ -183,6 +284,44 @@ describe("AnalyticsComponent", () => {
     const fixture = TestBed.createComponent(AnalyticsComponent);
     fixture.detectChanges();
 
+    httpMock
+      .expectOne((req) => req.url === "http://localhost:8080/api/analytics/weekly-summary")
+      .flush({
+        startDate: "2026-12-14",
+        endDate: "2026-12-20",
+        totalEntries: 0,
+        dreamCount: 0,
+        reflectionCount: 0,
+        draftCount: 0,
+        recallLogCount: 0,
+        activeDaysCount: 0,
+        averageClarity: null,
+        previousWeekTotalEntries: 0,
+        entriesDelta: 0,
+        previousWeekActiveDays: 0,
+        previousWeekRecallLogs: 0,
+        topSymbols: [],
+        topEmotions: [],
+        topTags: [],
+        quadrants: [],
+        unassignedEmotionCount: 0,
+        recurrences: [],
+      });
+    httpMock
+      .expectOne((req) => req.url === "http://localhost:8080/api/analytics/climate")
+      .flush({
+        month: "2026-12",
+        startDate: "2026-12-01",
+        endDate: "2026-12-31",
+        totalEntries: 0,
+        totalDreamEntries: 0,
+        totalReflectionEntries: 0,
+        totalRecallLogs: 0,
+        activeDays: 0,
+        days: [],
+        quadrantDistribution: [],
+        unassignedEmotionCount: 0,
+      });
     httpMock.expectOne("http://localhost:8080/api/analytics/summary?period=MONTH").flush(criarResumo());
     httpMock.expectOne("http://localhost:8080/api/analytics/graph").flush(criarGrafo());
     await fixture.whenStable();

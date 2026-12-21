@@ -24,4 +24,14 @@ public class AnalyticsController extends AuthenticatedController {
     public ResponseEntity<CooccurrenceGraphResponse> getGraph(@ModelAttribute AnalyticsFilter filter) {
         return ResponseEntity.ok(analyticsService.getGraph(currentUserId(), filter));
     }
+
+    @GetMapping("/climate")
+    public ResponseEntity<DreamClimateResponse> getDreamClimate(@ModelAttribute DreamClimateFilter filter) {
+        return ResponseEntity.ok(analyticsService.getDreamClimate(currentUserId(), filter));
+    }
+
+    @GetMapping("/weekly-summary")
+    public ResponseEntity<WeeklySummaryResponse> getWeeklySummary(@ModelAttribute WeeklySummaryFilter filter) {
+        return ResponseEntity.ok(analyticsService.getWeeklySummary(currentUserId(), filter));
+    }
 }

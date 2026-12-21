@@ -14,6 +14,8 @@ import {
 } from "../../shared/ui";
 import { AnalyticsService } from "./analytics.service";
 import { CooccurrenceGraphComponent } from "./cooccurrence-graph/cooccurrence-graph.component";
+import { DreamClimateComponent } from "./dream-climate/dream-climate.component";
+import { WeeklySummaryComponent } from "./weekly-summary/weekly-summary.component";
 import {
   IAnalyticsSummaryDto,
   ICooccurrenceGraphDto,
@@ -35,6 +37,8 @@ import { IAnalyticsFilter, IAnalyticsFilterForm } from "./models/analytics-filte
     EmptyStateComponent,
     SegmentedControlComponent,
     CooccurrenceGraphComponent,
+    DreamClimateComponent,
+    WeeklySummaryComponent,
   ],
   template: `
     <section class="mx-auto flex w-full max-w-6xl flex-col gap-6">
@@ -46,6 +50,10 @@ import { IAnalyticsFilter, IAnalyticsFilterForm } from "./models/analytics-filte
           {{ "analytics.subtitle" | transloco }}
         </p>
       </header>
+
+      <oneiros-weekly-summary />
+
+      <oneiros-dream-climate />
 
       <form
         class="grid gap-4 rounded-organic-lg border border-border-subtle bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[1fr_16rem_auto] lg:items-end sm:p-5"

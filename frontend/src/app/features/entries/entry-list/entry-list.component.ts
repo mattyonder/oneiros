@@ -2,7 +2,7 @@ import { DatePipe, NgClass } from "@angular/common";
 import { Component, computed, DestroyRef, inject, OnInit, signal } from "@angular/core";
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { ReactiveFormsModule } from "@angular/forms";
-import { RouterLink } from "@angular/router";
+import { ActivatedRoute, RouterLink } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { finalize, forkJoin, merge, switchMap, tap } from "rxjs";
 import { ExportService } from "../../../core/export/export.service";
@@ -476,6 +476,7 @@ export class EntryListComponent extends BaseComponent implements OnInit {
   readonly #emotionService = inject(EmotionService);
   readonly #tagService = inject(TagService);
   readonly #transloco = inject(TranslocoService);
+  readonly #route = inject(ActivatedRoute);
   readonly #destroyRef = inject(DestroyRef);
 
   #activeLang = toSignal(this.#transloco.langChanges$, {
@@ -554,6 +555,7 @@ export class EntryListComponent extends BaseComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.#applyInitialQueryParams();
     this.#loadFilterOptions();
     this.#setupQuerySearch();
     this.#setupCombinedFilters();
@@ -665,6 +667,17 @@ export class EntryListComponent extends BaseComponent implements OnInit {
         },
         error: (error) => this.errorHandler.handleError(error),
       });
+  }
+
+  #applyInitialQueryParams(): void {
+    const queryParams = this.#route.snapshot.queryParamMap;
+    const startDate = queryParams.get("startDate");
+    const endDate = queryParams.get("endDate");
+    if (!startDate && !endDate) return;
+
+    this.entryFilterFg.controls.dateRange.setValue({ start: startDate, end: endDate }, { emitEvent: false });
+    this.filtersOpen.set(true);
+    this.#applyFilters();
   }
 
   #loadFilterOptions(): void {

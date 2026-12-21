@@ -44,4 +44,22 @@ describe("AnalyticsService", () => {
     expect(req.request.method).toBe("GET");
     req.flush({ nodes: [], edges: [] });
   });
+
+  it("deve consultar climate enviando month e includeDrafts", () => {
+    service.getClimate$({ month: "2026-12", includeDrafts: true }).subscribe();
+
+    const req = httpMock.expectOne("http://localhost:8080/api/analytics/climate?month=2026-12&includeDrafts=true");
+    expect(req.request.method).toBe("GET");
+    req.flush({});
+  });
+
+  it("deve consultar weekly-summary enviando weekStart e includeDrafts", () => {
+    service.getWeeklySummary$({ weekStart: "2026-12-14", includeDrafts: false }).subscribe();
+
+    const req = httpMock.expectOne(
+      "http://localhost:8080/api/analytics/weekly-summary?weekStart=2026-12-14&includeDrafts=false"
+    );
+    expect(req.request.method).toBe("GET");
+    req.flush({});
+  });
 });
