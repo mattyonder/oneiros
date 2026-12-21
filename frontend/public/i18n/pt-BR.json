@@ -96,7 +96,10 @@
     "sessionsSection": "Sessões ativas",
     "sessionsSubtitle": "Encerre apenas este dispositivo ou revogue todos os acessos conectados à sua conta.",
     "logoutCurrent": "Encerrar sessão atual",
-    "logoutAll": "Encerrar todas as sessões"
+    "logoutAll": "Encerrar todas as sessões",
+    "guideSection": "Guia inicial do Oneiros",
+    "guideSubtitle": "Reveja a qualquer momento como funcionam o Modo Liminar, o botão de dias sem lembrança e o Modo Reflexivo.",
+    "replayOnboarding": "Rever guia de boas vindas"
   },
   "entry": {
     "title": "Título",
@@ -483,5 +486,37 @@
     "recallUndone": "Registro de hoje desfeito.",
     "recallError": "Não foi possível registrar este dia agora. Tente novamente em instantes.",
     "recallUndoError": "Não foi possível desfazer o registro agora."
+  },
+  "onboarding": {
+    "dialogLabel": "Guia inicial do Oneiros",
+    "skip": "Pular",
+    "previous": "Anterior",
+    "next": "Próximo",
+    "start": "Começar",
+    "stepOf": "{{current}} de {{total}}",
+    "stepAriaLabel": "Ir para o passo {{step}} de {{total}}",
+    "progressAriaLabel": "Progresso do guia inicial",
+    "slides": {
+      "mirror": {
+        "eyebrow": "Bem vindo ao Oneiros",
+        "title": "Um espelho objetivo para seus sonhos",
+        "description": "O Oneiros é um caderno pessoal livre de vieses e interpretações prontas. Aqui não existem dicionários automáticos nem significados impostos, você constrói seu próprio repertório de símbolos, emoções e tags a partir da sua experiência."
+      },
+      "liminar": {
+        "eyebrow": "Ao acordar",
+        "title": "Modo Liminar sem luz azul",
+        "description": "Capture seus sonhos em um toque assim que despertar, sob uma paleta âmbar pensada para o escuro. Nenhum título é obrigatório, você pode ditar por voz com transcrição em tempo real sem salvar arquivos de áudio e guardar como rascunho em poucos segundos."
+      },
+      "noRecall": {
+        "eyebrow": "Constância sem culpa",
+        "title": "O propósito de \"Não lembrei hoje\"",
+        "description": "Nem toda manhã traz lembranças nítidas, e tudo bem. O botão \"Não lembrei hoje\" no Modo Liminar registra esses dias com leveza para manter seu hábito vivo, ficando salvo em um registro separado para nunca poluir sua busca nem sua constelação de símbolos."
+      },
+      "reflective": {
+        "eyebrow": "Durante o dia",
+        "title": "Modo Reflexivo e cartografia",
+        "description": "Quando tiver calma, revisite seus rascunhos, mantenha o relato bruto separado das associações livres, toque em palavras do texto para transformá las em símbolos, registre emoções nos quatro quadrantes acessíveis e observe recorrências no seu mapa pessoal."
+      }
+    }
   }
 }

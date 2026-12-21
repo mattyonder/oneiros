@@ -96,7 +96,10 @@
     "sessionsSection": "Active sessions",
     "sessionsSubtitle": "Sign out of this device or revoke every active session linked to your account.",
     "logoutCurrent": "Sign out this session",
-    "logoutAll": "Sign out all sessions"
+    "logoutAll": "Sign out all sessions",
+    "guideSection": "Oneiros welcome guide",
+    "guideSubtitle": "Revisit how Liminar Mode, no-recall logging, and Reflective Mode work whenever you like.",
+    "replayOnboarding": "Revisit welcome guide"
   },
   "entry": {
     "title": "Title",
@@ -483,5 +486,37 @@
     "recallUndone": "Today's log was undone.",
     "recallError": "Could not log today right now. Please try again shortly.",
     "recallUndoError": "Could not undo today's log right now."
+  },
+  "onboarding": {
+    "dialogLabel": "Oneiros welcome guide",
+    "skip": "Skip",
+    "previous": "Previous",
+    "next": "Next",
+    "start": "Get started",
+    "stepOf": "{{current}} of {{total}}",
+    "stepAriaLabel": "Go to step {{step}} of {{total}}",
+    "progressAriaLabel": "Welcome guide progress",
+    "slides": {
+      "mirror": {
+        "eyebrow": "Welcome to Oneiros",
+        "title": "An objective mirror for your dreams",
+        "description": "Oneiros is a personal journal free from bias and canned interpretations. There are no pre-built symbol dictionaries or imposed meanings; you build your own repertoire of symbols, emotions, and tags from lived experience."
+      },
+      "liminar": {
+        "eyebrow": "On waking",
+        "title": "Liminar Mode with zero blue light",
+        "description": "Capture dreams in one tap as soon as you wake, under a warm amber palette designed for low light. No title is required, voice dictation transcribes in real time without saving audio files, and you can save a draft in seconds."
+      },
+      "noRecall": {
+        "eyebrow": "Steady habit, zero guilt",
+        "title": "The purpose of \"I didn't remember today\"",
+        "description": "Not every morning brings vivid recall, and that is completely fine. The \"I didn't remember today\" button in Liminar Mode logs quiet mornings to keep your habit steady, stored separately so it never clutters your search or symbol constellation."
+      },
+      "reflective": {
+        "eyebrow": "During the day",
+        "title": "Reflective Mode and cartography",
+        "description": "When you have time, revisit drafts calmly, keep your raw narrative separate from free associations, tap words in the text to promote them into symbols, log emotions across four accessible quadrants, and observe patterns on your personal map."
+      }
+    }
   }
 }

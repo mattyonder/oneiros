@@ -7,8 +7,10 @@ import { provideTransloco, Translation, TranslocoLoader } from "@jsverse/translo
 import { Observable, of } from "rxjs";
 import { AppComponent } from "./app.component";
 import { AuthService } from "./core/auth/auth.service";
+import { ONBOARDING_COMPLETED_STORAGE_PREFIX } from "./core/config/api.config";
 import { languageInterceptor } from "./core/i18n/language.interceptor";
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from "./core/i18n/supported-language.type";
+import { OnboardingService } from "./core/onboarding/onboarding.service";
 
 class AppTranslocoLoader implements TranslocoLoader {
   readonly #translations: Record<string, Translation> = {
@@ -42,6 +44,22 @@ class AppTranslocoLoader implements TranslocoLoader {
         enUS: "Inglês",
         shortPt: "PT",
         shortEn: "EN",
+      },
+      onboarding: {
+        dialogLabel: "Guia inicial",
+        skip: "Pular",
+        previous: "Anterior",
+        next: "Próximo",
+        start: "Começar",
+        stepOf: "{{current}} de {{total}}",
+        stepAriaLabel: "Passo {{step}}",
+        progressAriaLabel: "Progresso",
+        slides: {
+          mirror: { eyebrow: "1", title: "Espelho", description: "Desc 1" },
+          liminar: { eyebrow: "2", title: "Liminar", description: "Desc 2" },
+          noRecall: { eyebrow: "3", title: "Sem lembrança", description: "Desc 3" },
+          reflective: { eyebrow: "4", title: "Reflexivo", description: "Desc 4" },
+        },
       },
     },
     "en-US": {
@@ -107,6 +125,7 @@ describe("AppComponent", () => {
   });
 
   afterEach(() => {
+    TestBed.inject(OnboardingService).resetSessionState();
     localStorage.clear();
   });
 
@@ -137,6 +156,7 @@ describe("AppComponent", () => {
   });
 
   it("deve exibir navegação adaptável com destaque para o Modo Liminar e atalho para Perfil quando autenticado", async () => {
+    localStorage.setItem(`${ONBOARDING_COMPLETED_STORAGE_PREFIX}u1`, "true");
     TestBed.inject(AuthService).setSessionForTesting("session-token", {
       id: "u1",
       name: "Mateus",
@@ -167,5 +187,28 @@ describe("AppComponent", () => {
     expect(mobileProfile.getAttribute("href")).toBe("/profile");
     expect(compiled.textContent).toContain("Mateus");
     expect(compiled.textContent).toContain("Sair");
+    expect(TestBed.inject(OnboardingService).isOpen()).toBe(false);
+  });
+
+  it("deve disparar automaticamente o carrossel de onboarding apenas no primeiro acesso autenticado", async () => {
+    TestBed.inject(AuthService).setSessionForTesting("session-token", {
+      id: "u-first-time",
+      name: "Ana",
+      email: "ana@oneiros.dev",
+      preferredLanguage: "pt-BR",
+    });
+
+    const fixture = TestBed.createComponent(AppComponent);
+    await fixture.whenStable();
+
+    const onboardingService = TestBed.inject(OnboardingService);
+    expect(onboardingService.isOpen()).toBe(true);
+    expect(document.querySelector('[data-testid="onboarding-dialog"]')).not.toBeNull();
+
+    onboardingService.complete();
+    await fixture.whenStable();
+
+    expect(document.querySelector('[data-testid="onboarding-dialog"]')).toBeNull();
+    expect(localStorage.getItem(`${ONBOARDING_COMPLETED_STORAGE_PREFIX}u-first-time`)).toBe("true");
   });
 });

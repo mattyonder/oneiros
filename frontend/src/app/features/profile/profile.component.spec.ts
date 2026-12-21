@@ -9,6 +9,7 @@ import { vi } from "vitest";
 import { AuthSessionStore } from "../../core/auth/auth-session.store";
 import { API_CONFIG } from "../../core/config/api.config";
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from "../../core/i18n/supported-language.type";
+import { OnboardingService } from "../../core/onboarding/onboarding.service";
 import { ThemeService } from "../../core/theme/theme.service";
 import { ProfileComponent } from "./profile.component";
 
@@ -71,6 +72,9 @@ class ProfileTranslocoLoader implements TranslocoLoader {
         sessionsSubtitle: "Encerre sessões.",
         logoutCurrent: "Encerrar sessão atual",
         logoutAll: "Encerrar todas as sessões",
+        guideSection: "Guia inicial do Oneiros",
+        guideSubtitle: "Reveja o guia quando quiser.",
+        replayOnboarding: "Rever guia de boas vindas",
       },
       validation: { required: "Obrigatório." },
       error: { unexpected: "Erro inesperado." },
@@ -160,7 +164,15 @@ describe("ProfileComponent", () => {
     expect(themeService.preference()).toBe("PERGAMINHO");
     expect(themeService.resolvedTheme()).toBe("pergaminho");
 
+    const onboardingService = TestBed.inject(OnboardingService);
+    const replaySpy = vi.spyOn(onboardingService, "openReplay");
     const compiled = fixture.nativeElement as HTMLElement;
+
+    (compiled.querySelector('[data-testid="profile-replay-onboarding"]') as HTMLButtonElement).click();
+    expect(replaySpy).toHaveBeenCalledWith("user-1");
+    expect(onboardingService.isOpen()).toBe(true);
+    expect(onboardingService.currentStep()).toBe(0);
+
     (compiled.querySelector('[data-testid="profile-logout-all-button"]') as HTMLButtonElement).click();
 
     const logoutAllReq = httpMock.expectOne("http://localhost:8080/api/auth/logout-all");

@@ -1,9 +1,13 @@
 import { NgClass } from "@angular/common";
-import { Component, inject } from "@angular/core";
-import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
+import { Component, effect, inject } from "@angular/core";
+import { toSignal } from "@angular/core/rxjs-interop";
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
 import { TranslocoPipe } from "@jsverse/transloco";
+import { filter, map } from "rxjs";
 import { AuthService } from "./core/auth/auth.service";
+import { OnboardingService } from "./core/onboarding/onboarding.service";
 import { LanguageSelectorComponent } from "./shared/components/language-selector/language-selector.component";
+import { OnboardingCarouselComponent } from "./shared/components/onboarding-carousel/onboarding-carousel.component";
 import { MessageService } from "./shared/services/message.service";
 
 interface INavItem {
@@ -15,7 +19,15 @@ interface INavItem {
 @Component({
   selector: "oneiros-root",
   standalone: true,
-  imports: [NgClass, RouterLink, RouterLinkActive, RouterOutlet, TranslocoPipe, LanguageSelectorComponent],
+  imports: [
+    NgClass,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    TranslocoPipe,
+    LanguageSelectorComponent,
+    OnboardingCarouselComponent,
+  ],
   template: `
     <div class="oneiros-canvas-texture flex min-h-screen flex-col bg-canvas text-primary oneiros-theme-transition">
       <header
@@ -241,6 +253,10 @@ interface INavItem {
           </div>
         </nav>
       }
+
+      @defer (when onboardingOpen()) {
+        <oneiros-onboarding-carousel />
+      }
     </div>
   `,
   host: {
@@ -256,10 +272,38 @@ export class AppComponent {
 
   readonly #authService = inject(AuthService);
   readonly #messageService = inject(MessageService);
+  readonly #onboardingService = inject(OnboardingService);
+  readonly #router = inject(Router);
 
   isAuthenticated = this.#authService.isAuthenticated;
   currentUser = this.#authService.currentUser;
   feedback = this.#messageService.feedback;
+  onboardingOpen = this.#onboardingService.isOpen;
+
+  #currentUrl = toSignal(
+    this.#router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects)
+    ),
+    { initialValue: this.#router.url }
+  );
+
+  constructor() {
+    effect(() => {
+      const authenticated = this.isAuthenticated();
+      const user = this.currentUser();
+      const url = this.#currentUrl();
+
+      if (!authenticated) {
+        this.#onboardingService.resetSessionState();
+        return;
+      }
+
+      if (!user?.id || this.#isPublicAuthRoute(url)) return;
+
+      this.#onboardingService.triggerIfFirstAccess(user.id);
+    });
+  }
 
   onLogout(): void {
     this.#messageService.clear();
@@ -268,5 +312,11 @@ export class AppComponent {
 
   onDismissFeedback(): void {
     this.#messageService.clear();
+  }
+
+  #isPublicAuthRoute(url: string): boolean {
+    const cleanPath = url.split("?")[0];
+
+    return cleanPath === "/login" || cleanPath === "/register";
   }
 }

@@ -6,6 +6,7 @@ import { finalize } from "rxjs";
 import { AuthService } from "../../core/auth/auth.service";
 import { LanguageService } from "../../core/i18n/language.service";
 import { SupportedLanguage } from "../../core/i18n/supported-language.type";
+import { OnboardingService } from "../../core/onboarding/onboarding.service";
 import { ThemeService } from "../../core/theme/theme.service";
 import { THEME_PREFERENCES, ThemePreference } from "../../core/theme/theme.type";
 import { IUserProfileDto } from "../../core/user/models/user-profile-dto";
@@ -151,6 +152,27 @@ import { CustomValidators } from "../../shared/utils/custom-validators.util";
 
         <section
           class="flex flex-col gap-4 rounded-organic-lg border border-border-subtle bg-surface p-5 sm:p-6"
+          data-testid="profile-guide-section">
+          <div class="flex flex-col gap-1">
+            <h2 class="oneiros-prose-title text-base font-semibold text-primary">
+              {{ "profile.guideSection" | transloco }}
+            </h2>
+            <p class="text-xs text-secondary">{{ "profile.guideSubtitle" | transloco }}</p>
+          </div>
+
+          <div class="flex justify-start">
+            <button
+              type="button"
+              data-testid="profile-replay-onboarding"
+              class="inline-flex min-h-11 items-center justify-center rounded-organic-md border border-accent-warm/50 bg-accent-warm/15 px-5 py-2.5 text-sm font-medium text-accent-warm transition-colors hover:bg-accent-warm/25"
+              (click)="onReplayOnboarding()">
+              {{ "profile.replayOnboarding" | transloco }}
+            </button>
+          </div>
+        </section>
+
+        <section
+          class="flex flex-col gap-4 rounded-organic-lg border border-border-subtle bg-surface p-5 sm:p-6"
           data-testid="profile-sessions-section">
           <div class="flex flex-col gap-1">
             <h2 class="oneiros-prose-title text-base font-semibold text-primary">
@@ -197,6 +219,7 @@ export class ProfileComponent extends BaseComponent implements OnInit {
   readonly #authService = inject(AuthService);
   readonly #languageService = inject(LanguageService);
   readonly #themeService = inject(ThemeService);
+  readonly #onboardingService = inject(OnboardingService);
   readonly #transloco = inject(TranslocoService);
   readonly #destroyRef = inject(DestroyRef);
 
@@ -336,6 +359,11 @@ export class ProfileComponent extends BaseComponent implements OnInit {
         },
         error: (error) => this.errorHandler.handleError(error),
       });
+  }
+
+  onReplayOnboarding(): void {
+    const userId = this.profile()?.id ?? this.#authService.currentUser()?.id ?? null;
+    this.#onboardingService.openReplay(userId);
   }
 
   onLogout(): void {
