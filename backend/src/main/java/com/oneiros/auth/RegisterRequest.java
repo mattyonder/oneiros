@@ -27,6 +27,13 @@ public record RegisterRequest(
                 regexp = "^(pt-BR|en-US)$",
                 message = "{validation.preferredLanguage.invalid}"
         )
-        String preferredLanguage
+        String preferredLanguage,
+
+        @Size(max = 200, message = "{validation.deviceInfo.size}")
+        String deviceInfo
 ) {
+
+    public RegisterRequest(String name, String email, String password, String preferredLanguage) {
+        this(name, email, password, preferredLanguage, null);
+    }
 }
