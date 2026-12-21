@@ -1,4 +1,4 @@
-import { provideHttpClient } from "@angular/common/http";
+import { HttpHeaders, provideHttpClient } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
 import { provideZonelessChangeDetection } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
@@ -8,6 +8,7 @@ import { Observable, of } from "rxjs";
 import { vi } from "vitest";
 import { AuthSessionStore } from "../../core/auth/auth-session.store";
 import { API_CONFIG } from "../../core/config/api.config";
+import { FILE_DOWNLOAD_ADAPTER, IFileDownloadAdapter } from "../../core/export/file-download.adapter";
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from "../../core/i18n/supported-language.type";
 import { OnboardingService } from "../../core/onboarding/onboarding.service";
 import { ThemeService } from "../../core/theme/theme.service";
@@ -76,6 +77,16 @@ class ProfileTranslocoLoader implements TranslocoLoader {
         guideSubtitle: "Reveja o guia quando quiser.",
         replayOnboarding: "Rever guia de boas vindas",
       },
+      export: {
+        sovereigntySection: "Soberania de dados",
+        sovereigntySubtitle: "Seus sonhos pertencem a você.",
+        downloadMarkdownVault: "Baixar cofre Markdown (.zip)",
+        downloadJsonBackup: "Baixar backup completo (JSON)",
+        exporting: "Preparando arquivo...",
+        markdownZipSuccess: "Cofre exportado.",
+        jsonBackupSuccess: "Backup JSON exportado.",
+        downloadError: "Erro ao exportar.",
+      },
       validation: { required: "Obrigatório." },
       error: { unexpected: "Erro inesperado." },
     });
@@ -86,9 +97,11 @@ describe("ProfileComponent", () => {
   let httpMock: HttpTestingController;
   let themeService: ThemeService;
   let router: Router;
+  let downloadAdapter: { download: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
     localStorage.clear();
+    downloadAdapter = { download: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [ProfileComponent],
@@ -98,6 +111,7 @@ describe("ProfileComponent", () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: API_CONFIG, useValue: { apiUrl: "http://localhost:8080/api" } },
+        { provide: FILE_DOWNLOAD_ADAPTER, useValue: downloadAdapter as unknown as IFileDownloadAdapter },
         provideTransloco({
           config: {
             availableLangs: [...SUPPORTED_LANGUAGES],
@@ -181,5 +195,50 @@ describe("ProfileComponent", () => {
     logoutAllReq.flush(null);
 
     expect(navigateSpy).toHaveBeenCalledWith(["/login"]);
+  });
+
+  it("deve acionar download do cofre Markdown (.zip) e do backup completo em JSON na seção Soberania de Dados", async () => {
+    const fixture = TestBed.createComponent(ProfileComponent);
+    fixture.detectChanges();
+
+    httpMock.expectOne("http://localhost:8080/api/users/me").flush({
+      id: "user-1",
+      name: "Mateus",
+      email: "mateus@oneiros.dev",
+      preferredLanguage: "pt-BR",
+      preferredTheme: "NOCTURNE",
+      createdAt: "2026-12-21T00:00:00Z",
+      updatedAt: "2026-12-21T00:00:00Z",
+    });
+    await fixture.whenStable();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('[data-testid="profile-data-sovereignty-section"]')).not.toBeNull();
+
+    (compiled.querySelector('[data-testid="profile-export-markdown-button"]') as HTMLButtonElement).click();
+    const zipReq = httpMock.expectOne("http://localhost:8080/api/exports/entries/markdown");
+    expect(zipReq.request.method).toBe("GET");
+    expect(zipReq.request.responseType).toBe("blob");
+    const zipBlob = new Blob(["zip"], { type: "application/zip" });
+    zipReq.flush(zipBlob, {
+      headers: new HttpHeaders({
+        "Content-Disposition": 'attachment; filename="oneiros-obsidian-2026-12-21.zip"',
+      }),
+    });
+
+    (compiled.querySelector('[data-testid="profile-export-json-button"]') as HTMLButtonElement).click();
+    const jsonReq = httpMock.expectOne("http://localhost:8080/api/exports/backup/json");
+    expect(jsonReq.request.method).toBe("GET");
+    expect(jsonReq.request.responseType).toBe("blob");
+    const jsonBlob = new Blob(['{"schemaVersion":"2.0"}'], { type: "application/json" });
+    jsonReq.flush(jsonBlob, {
+      headers: new HttpHeaders({
+        "Content-Disposition": 'attachment; filename="oneiros-backup-2026-12-21.json"',
+      }),
+    });
+    await fixture.whenStable();
+
+    expect(downloadAdapter.download).toHaveBeenCalledWith(zipBlob, "oneiros-obsidian-2026-12-21.zip");
+    expect(downloadAdapter.download).toHaveBeenCalledWith(jsonBlob, "oneiros-backup-2026-12-21.json");
   });
 });

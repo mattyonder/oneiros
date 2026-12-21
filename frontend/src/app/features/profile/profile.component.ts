@@ -4,6 +4,7 @@ import { ReactiveFormsModule, Validators } from "@angular/forms";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { finalize } from "rxjs";
 import { AuthService } from "../../core/auth/auth.service";
+import { ExportService } from "../../core/export/export.service";
 import { LanguageService } from "../../core/i18n/language.service";
 import { SupportedLanguage } from "../../core/i18n/supported-language.type";
 import { OnboardingService } from "../../core/onboarding/onboarding.service";
@@ -173,6 +174,37 @@ import { CustomValidators } from "../../shared/utils/custom-validators.util";
 
         <section
           class="flex flex-col gap-4 rounded-organic-lg border border-border-subtle bg-surface p-5 sm:p-6"
+          data-testid="profile-data-sovereignty-section">
+          <div class="flex flex-col gap-1">
+            <h2 class="oneiros-prose-title text-base font-semibold text-primary">
+              {{ "export.sovereigntySection" | transloco }}
+            </h2>
+            <p class="text-xs text-secondary">{{ "export.sovereigntySubtitle" | transloco }}</p>
+          </div>
+
+          <div class="flex flex-col gap-3 sm:flex-row">
+            <button
+              type="button"
+              data-testid="profile-export-markdown-button"
+              class="min-h-11 flex-1 rounded-organic-md border border-accent-primary/50 bg-accent-primary/15 px-4 py-2.5 text-sm font-medium text-accent-primary transition-colors hover:bg-accent-primary/25 disabled:cursor-not-allowed disabled:opacity-50"
+              [disabled]="exportingMarkdownVault()"
+              (click)="onExportMarkdownVault()">
+              {{ (exportingMarkdownVault() ? "export.exporting" : "export.downloadMarkdownVault") | transloco }}
+            </button>
+
+            <button
+              type="button"
+              data-testid="profile-export-json-button"
+              class="min-h-11 flex-1 rounded-organic-md border border-border-subtle bg-elevated px-4 py-2.5 text-sm font-medium text-primary transition-colors hover:border-accent-primary/60 disabled:cursor-not-allowed disabled:opacity-50"
+              [disabled]="exportingJsonBackup()"
+              (click)="onExportJsonBackup()">
+              {{ (exportingJsonBackup() ? "export.exporting" : "export.downloadJsonBackup") | transloco }}
+            </button>
+          </div>
+        </section>
+
+        <section
+          class="flex flex-col gap-4 rounded-organic-lg border border-border-subtle bg-surface p-5 sm:p-6"
           data-testid="profile-sessions-section">
           <div class="flex flex-col gap-1">
             <h2 class="oneiros-prose-title text-base font-semibold text-primary">
@@ -214,9 +246,12 @@ export class ProfileComponent extends BaseComponent implements OnInit {
   savingAccount = signal<boolean>(false);
   savingPassword = signal<boolean>(false);
   sessionActionLoading = signal<boolean>(false);
+  exportingMarkdownVault = signal<boolean>(false);
+  exportingJsonBackup = signal<boolean>(false);
 
   readonly #userProfileService = inject(UserProfileService);
   readonly #authService = inject(AuthService);
+  readonly #exportService = inject(ExportService);
   readonly #languageService = inject(LanguageService);
   readonly #themeService = inject(ThemeService);
   readonly #onboardingService = inject(OnboardingService);
@@ -364,6 +399,48 @@ export class ProfileComponent extends BaseComponent implements OnInit {
   onReplayOnboarding(): void {
     const userId = this.profile()?.id ?? this.#authService.currentUser()?.id ?? null;
     this.#onboardingService.openReplay(userId);
+  }
+
+  onExportMarkdownVault(): void {
+    if (this.exportingMarkdownVault()) return;
+
+    this.exportingMarkdownVault.set(true);
+
+    this.#exportService
+      .exportEntriesMarkdownZip$()
+      .pipe(
+        finalize(() => this.exportingMarkdownVault.set(false)),
+        takeUntilDestroyed(this.#destroyRef)
+      )
+      .subscribe({
+        next: () => {
+          this.messageService.showSuccessMessage(this.#transloco.translate("export.markdownZipSuccess"));
+        },
+        error: () => {
+          this.messageService.showErrorMessage(this.#transloco.translate("export.downloadError"));
+        },
+      });
+  }
+
+  onExportJsonBackup(): void {
+    if (this.exportingJsonBackup()) return;
+
+    this.exportingJsonBackup.set(true);
+
+    this.#exportService
+      .exportBackupJson$()
+      .pipe(
+        finalize(() => this.exportingJsonBackup.set(false)),
+        takeUntilDestroyed(this.#destroyRef)
+      )
+      .subscribe({
+        next: () => {
+          this.messageService.showSuccessMessage(this.#transloco.translate("export.jsonBackupSuccess"));
+        },
+        error: () => {
+          this.messageService.showErrorMessage(this.#transloco.translate("export.downloadError"));
+        },
+      });
   }
 
   onLogout(): void {

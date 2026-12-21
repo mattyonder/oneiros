@@ -1,6 +1,7 @@
 package com.oneiros.recalllog;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -10,6 +11,16 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface RecallLogRepository extends JpaRepository<RecallLog, UUID> {
+
+    @Query(
+            value = """
+                    SELECT * FROM recall_logs
+                    WHERE user_id = :userId
+                    ORDER BY logged_date DESC, created_at DESC
+                    """,
+            nativeQuery = true
+    )
+    List<RecallLog> findAllByUserId(@Param("userId") UUID userId);
 
     @Query(
             value = """

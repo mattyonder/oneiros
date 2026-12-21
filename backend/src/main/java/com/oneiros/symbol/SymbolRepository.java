@@ -15,6 +15,16 @@ public interface SymbolRepository extends JpaRepository<Symbol, UUID> {
 
     @Query(
             value = """
+                    SELECT * FROM symbols
+                    WHERE user_id = :userId
+                    ORDER BY LOWER(name) ASC, name ASC
+                    """,
+            nativeQuery = true
+    )
+    List<Symbol> findAllByUserId(@Param("userId") UUID userId);
+
+    @Query(
+            value = """
                     SELECT s.*
                     FROM symbols s
                     WHERE s.user_id = :userId

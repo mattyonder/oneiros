@@ -518,5 +518,18 @@
         "description": "When you have time, revisit drafts calmly, keep your raw narrative separate from free associations, tap words in the text to promote them into symbols, log emotions across four accessible quadrants, and observe patterns on your personal map."
       }
     }
+  },
+  "export": {
+    "exportMarkdown": "Export Markdown",
+    "exportFilteredMarkdown": "Export Markdown (.zip)",
+    "exporting": "Preparing file...",
+    "sovereigntySection": "Data sovereignty",
+    "sovereigntySubtitle": "Your dreams belong to you. Download your journal as Obsidian-ready Markdown or save a full JSON backup.",
+    "downloadMarkdownVault": "Download Markdown vault (.zip)",
+    "downloadJsonBackup": "Download full backup (JSON)",
+    "markdownSuccess": "Markdown file exported successfully.",
+    "markdownZipSuccess": "Obsidian Markdown archive exported successfully.",
+    "jsonBackupSuccess": "Full JSON backup exported successfully.",
+    "downloadError": "Could not generate the export file right now."
   }
 }

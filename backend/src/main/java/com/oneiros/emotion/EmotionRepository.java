@@ -15,6 +15,16 @@ public interface EmotionRepository extends JpaRepository<Emotion, UUID> {
 
     @Query(
             value = """
+                    SELECT * FROM emotions
+                    WHERE user_id = :userId
+                    ORDER BY LOWER(name) ASC, name ASC
+                    """,
+            nativeQuery = true
+    )
+    List<Emotion> findAllByUserId(@Param("userId") UUID userId);
+
+    @Query(
+            value = """
                     SELECT em.*
                     FROM emotions em
                     WHERE em.user_id = :userId

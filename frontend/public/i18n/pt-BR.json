@@ -518,5 +518,18 @@
         "description": "Quando tiver calma, revisite seus rascunhos, mantenha o relato bruto separado das associações livres, toque em palavras do texto para transformá las em símbolos, registre emoções nos quatro quadrantes acessíveis e observe recorrências no seu mapa pessoal."
       }
     }
+  },
+  "export": {
+    "exportMarkdown": "Exportar Markdown",
+    "exportFilteredMarkdown": "Exportar Markdown (.zip)",
+    "exporting": "Preparando arquivo...",
+    "sovereigntySection": "Soberania de dados",
+    "sovereigntySubtitle": "Seus sonhos pertencem a você. Baixe seu diário em Markdown pronto para o Obsidian ou faça um backup integral em JSON.",
+    "downloadMarkdownVault": "Baixar cofre Markdown (.zip)",
+    "downloadJsonBackup": "Baixar backup completo (JSON)",
+    "markdownSuccess": "Arquivo Markdown exportado com sucesso.",
+    "markdownZipSuccess": "Pacote Markdown para Obsidian exportado com sucesso.",
+    "jsonBackupSuccess": "Backup completo em JSON exportado com sucesso.",
+    "downloadError": "Não foi possível gerar o arquivo de exportação agora."
   }
 }

@@ -15,6 +15,16 @@ public interface TagRepository extends JpaRepository<Tag, UUID> {
 
     @Query(
             value = """
+                    SELECT * FROM tags
+                    WHERE user_id = :userId
+                    ORDER BY LOWER(name) ASC, name ASC
+                    """,
+            nativeQuery = true
+    )
+    List<Tag> findAllByUserId(@Param("userId") UUID userId);
+
+    @Query(
+            value = """
                     SELECT t.*
                     FROM tags t
                     WHERE t.user_id = :userId

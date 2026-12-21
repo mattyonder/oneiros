@@ -1,11 +1,13 @@
-import { provideHttpClient } from "@angular/common/http";
+import { HttpHeaders, provideHttpClient } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
 import { provideZonelessChangeDetection } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import { provideTransloco, Translation, TranslocoLoader } from "@jsverse/transloco";
 import { Observable, of } from "rxjs";
+import { vi } from "vitest";
 import { API_CONFIG } from "../../../core/config/api.config";
+import { FILE_DOWNLOAD_ADAPTER, IFileDownloadAdapter } from "../../../core/export/file-download.adapter";
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from "../../../core/i18n/supported-language.type";
 import { IEntryDto } from "../models/entry-dto";
 import { EntryListComponent } from "./entry-list.component";
@@ -104,6 +106,12 @@ class EntryListTranslocoLoader implements TranslocoLoader {
         deleteConfirmMessage: "Excluir {{title}}?",
         deleted: "Entrada removida com sucesso.",
       },
+      export: {
+        exportFilteredMarkdown: "Exportar Markdown (.zip)",
+        exporting: "Preparando arquivo...",
+        markdownZipSuccess: "Pacote exportado.",
+        downloadError: "Erro ao exportar.",
+      },
       error: {
         unexpected: "Erro inesperado.",
       },
@@ -134,8 +142,10 @@ function criarEntrada(overrides: Partial<IEntryDto> = {}): IEntryDto {
 
 describe("EntryListComponent", () => {
   let httpMock: HttpTestingController;
+  let downloadAdapter: { download: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
+    downloadAdapter = { download: vi.fn() };
     TestBed.configureTestingModule({
       imports: [EntryListComponent],
       providers: [
@@ -144,6 +154,7 @@ describe("EntryListComponent", () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: API_CONFIG, useValue: { apiUrl: "http://localhost:8080/api" } },
+        { provide: FILE_DOWNLOAD_ADAPTER, useValue: downloadAdapter as unknown as IFileDownloadAdapter },
         provideTransloco({
           config: {
             availableLangs: [...SUPPORTED_LANGUAGES],
@@ -427,5 +438,47 @@ describe("EntryListComponent", () => {
 
     await fixture.whenStable();
     expect(component.deleteModalOpen()).toBe(false);
+  });
+
+  it("deve exportar em lote (.zip) enviando os filtros ativos da linha do tempo", async () => {
+    const fixture = TestBed.createComponent(EntryListComponent);
+    fixture.detectChanges();
+
+    responderCatalogosIniciais();
+    responderPaginaEntradas([criarEntrada()]);
+    await fixture.whenStable();
+
+    const component = fixture.componentInstance;
+    component.entryFilterFg.controls.query.setValue("oceano");
+    responderPaginaEntradas([criarEntrada()]);
+
+    component.onSelectStatusFilter("PUBLISHED");
+    responderPaginaEntradas([criarEntrada()]);
+    await fixture.whenStable();
+
+    const exportBtn = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="timeline-export-zip-button"]'
+    ) as HTMLButtonElement;
+    expect(exportBtn).not.toBeNull();
+    expect(exportBtn.disabled).toBe(false);
+
+    exportBtn.click();
+
+    const exportReq = httpMock.expectOne((req) => req.url === "http://localhost:8080/api/exports/entries/markdown");
+    expect(exportReq.request.method).toBe("GET");
+    expect(exportReq.request.responseType).toBe("blob");
+    expect(exportReq.request.params.get("q")).toBe("oceano");
+    expect(exportReq.request.params.get("entryStatus")).toBe("PUBLISHED");
+
+    const blob = new Blob(["zip-bytes"], { type: "application/zip" });
+    exportReq.flush(blob, {
+      headers: new HttpHeaders({
+        "Content-Disposition": 'attachment; filename="oneiros-obsidian-2026-12-21.zip"',
+      }),
+    });
+    await fixture.whenStable();
+
+    expect(downloadAdapter.download).toHaveBeenCalledWith(blob, "oneiros-obsidian-2026-12-21.zip");
+    expect(component.exportingZip()).toBe(false);
   });
 });

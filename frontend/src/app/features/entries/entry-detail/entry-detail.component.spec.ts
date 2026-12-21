@@ -1,4 +1,4 @@
-import { provideHttpClient } from "@angular/common/http";
+import { HttpHeaders, provideHttpClient } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
 import { provideZonelessChangeDetection } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
@@ -7,6 +7,7 @@ import { provideTransloco, Translation, TranslocoLoader } from "@jsverse/translo
 import { Observable, of } from "rxjs";
 import { vi } from "vitest";
 import { API_CONFIG } from "../../../core/config/api.config";
+import { FILE_DOWNLOAD_ADAPTER, IFileDownloadAdapter } from "../../../core/export/file-download.adapter";
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from "../../../core/i18n/supported-language.type";
 import { IEntryDto } from "../models/entry-dto";
 import { EntryDetailComponent } from "./entry-detail.component";
@@ -103,6 +104,12 @@ class EntryDetailTranslocoLoader implements TranslocoLoader {
         },
       },
       validation: { required: "Obrigatório." },
+      export: {
+        exportMarkdown: "Exportar Markdown",
+        exporting: "Preparando arquivo...",
+        markdownSuccess: "Arquivo Markdown exportado com sucesso.",
+        downloadError: "Erro ao exportar.",
+      },
       error: {
         unexpected: "Erro inesperado.",
       },
@@ -134,8 +141,10 @@ function criarEntradaDetalhe(overrides: Partial<IEntryDto> = {}): IEntryDto {
 describe("EntryDetailComponent", () => {
   let httpMock: HttpTestingController;
   let router: Router;
+  let downloadAdapter: { download: ReturnType<typeof vi.fn> };
 
   function configurarModulo(entryId = "entry-42"): void {
+    downloadAdapter = { download: vi.fn() };
     TestBed.configureTestingModule({
       imports: [EntryDetailComponent],
       providers: [
@@ -144,6 +153,7 @@ describe("EntryDetailComponent", () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: API_CONFIG, useValue: { apiUrl: "http://localhost:8080/api" } },
+        { provide: FILE_DOWNLOAD_ADAPTER, useValue: downloadAdapter as unknown as IFileDownloadAdapter },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -342,5 +352,35 @@ describe("EntryDetailComponent", () => {
 
     await fixture.whenStable();
     expect(navigateSpy).toHaveBeenCalledWith("/entries");
+  });
+
+  it("deve acionar exportação individual em Markdown a partir da tela de leitura detalhada", async () => {
+    configurarModulo("entry-42");
+    const fixture = TestBed.createComponent(EntryDetailComponent);
+    fixture.detectChanges();
+
+    httpMock.expectOne("http://localhost:8080/api/entries/entry-42").flush(criarEntradaDetalhe());
+    responderCatalogoSimbolos();
+    await fixture.whenStable();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const exportButton = element.querySelector('[data-testid="detail-export-markdown-button"]') as HTMLButtonElement;
+    expect(exportButton).not.toBeNull();
+
+    exportButton.click();
+
+    const exportReq = httpMock.expectOne("http://localhost:8080/api/exports/entries/entry-42/markdown");
+    expect(exportReq.request.method).toBe("GET");
+    expect(exportReq.request.responseType).toBe("blob");
+    const blob = new Blob(["# Escada em espiral"], { type: "text/markdown;charset=UTF-8" });
+    exportReq.flush(blob, {
+      headers: new HttpHeaders({
+        "Content-Disposition": 'attachment; filename="2026-12-14-escada-em-espiral.md"',
+      }),
+    });
+    await fixture.whenStable();
+
+    expect(downloadAdapter.download).toHaveBeenCalledWith(blob, "2026-12-14-escada-em-espiral.md");
+    expect(fixture.componentInstance.exportingMarkdown()).toBe(false);
   });
 });

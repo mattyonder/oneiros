@@ -5,6 +5,7 @@ import { ReactiveFormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { finalize, forkJoin, merge, switchMap, tap } from "rxjs";
+import { ExportService } from "../../../core/export/export.service";
 import { BaseComponent } from "../../../shared/base.component";
 import { ModalContentComponent } from "../../../shared/components/modal-content/modal-content.component";
 import { PaginationComponent } from "../../../shared/components/pagination/pagination.component";
@@ -219,10 +220,19 @@ type TypeFilterOption = "ALL" | EntryType;
       </form>
 
       @if (entriesPage() && !entriesLoading()) {
-        <div class="flex items-center justify-between text-xs text-secondary">
+        <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-secondary">
           <span data-testid="timeline-results-count">
             {{ "entry.resultsCount" | transloco: { total: entriesPage()!.totalElements } }}
           </span>
+
+          <button
+            type="button"
+            data-testid="timeline-export-zip-button"
+            class="inline-flex min-h-11 items-center rounded-organic-sm border border-border-subtle bg-surface px-3.5 py-2 text-xs font-medium text-primary transition-colors hover:border-accent-primary/60 hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
+            [disabled]="exportingZip() || entriesPage()!.totalElements === 0"
+            (click)="onExportFilteredMarkdown()">
+            {{ (exportingZip() ? "export.exporting" : "export.exportFilteredMarkdown") | transloco }}
+          </button>
         </div>
 
         <div class="flex flex-col gap-4">
@@ -432,6 +442,7 @@ export class EntryListComponent extends BaseComponent implements OnInit {
   deleteModalOpen = signal<boolean>(false);
   entryToDelete = signal<IEntryDto | null>(null);
   deletingId = signal<string | null>(null);
+  exportingZip = signal<boolean>(false);
 
   params$ = new ParamsSubjectBuilder<IEntryFilter>(
     {},
@@ -439,6 +450,7 @@ export class EntryListComponent extends BaseComponent implements OnInit {
   );
 
   readonly #entryService = inject(EntryService);
+  readonly #exportService = inject(ExportService);
   readonly #symbolCategoryService = inject(SymbolCategoryService);
   readonly #symbolService = inject(SymbolService);
   readonly #emotionService = inject(EmotionService);
@@ -550,6 +562,27 @@ export class EntryListComponent extends BaseComponent implements OnInit {
 
   onGoToLiminar(): void {
     this.router.navigateByUrl("/liminar");
+  }
+
+  onExportFilteredMarkdown(): void {
+    if (this.exportingZip() || (this.entriesPage()?.totalElements ?? 0) === 0) return;
+
+    this.exportingZip.set(true);
+
+    this.#exportService
+      .exportEntriesMarkdownZip$(this.#buildCurrentFilters())
+      .pipe(
+        finalize(() => this.exportingZip.set(false)),
+        takeUntilDestroyed(this.#destroyRef)
+      )
+      .subscribe({
+        next: () => {
+          this.messageService.showSuccessMessage(this.#transloco.translate("export.markdownZipSuccess"));
+        },
+        error: () => {
+          this.messageService.showErrorMessage(this.#transloco.translate("export.downloadError"));
+        },
+      });
   }
 
   onClearFilters(): void {
@@ -687,10 +720,10 @@ export class EntryListComponent extends BaseComponent implements OnInit {
     this.entryFilterFg.controls.dreamSubtype.enable({ emitEvent: false });
   }
 
-  #applyFilters(): void {
+  #buildCurrentFilters(): IEntryFilter {
     const raw = this.entryFilterFg.getRawValue() as IEntryFilterForm;
     const trimmedQuery = raw.query?.trim() || undefined;
-    const filters: IEntryFilter = {
+    return {
       query: trimmedQuery,
       entryType: raw.entryType ?? undefined,
       dreamSubtype: raw.entryType === "REFLECTION" ? undefined : (raw.dreamSubtype ?? undefined),
@@ -702,6 +735,10 @@ export class EntryListComponent extends BaseComponent implements OnInit {
       startDate: raw.dateRange?.start || undefined,
       endDate: raw.dateRange?.end || undefined,
     };
+  }
+
+  #applyFilters(): void {
+    const filters = this.#buildCurrentFilters();
 
     const activeCount = Object.values(filters).filter((value) => value !== undefined).length;
     this.activeFiltersCount.set(activeCount);

@@ -5,6 +5,7 @@ import { ReactiveFormsModule } from "@angular/forms";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { EMPTY, finalize, forkJoin, switchMap, tap } from "rxjs";
+import { ExportService } from "../../../core/export/export.service";
 import { BaseComponent } from "../../../shared/base.component";
 import { ModalContentComponent } from "../../../shared/components/modal-content/modal-content.component";
 import { PageRequest } from "../../../shared/models/page-dto";
@@ -62,6 +63,15 @@ import { CLARITY_LEVELS, IEntryDto } from "../models/entry-dto";
                 {{ (publishing() ? "common.loading" : "entry.publishDraft") | transloco }}
               </button>
             }
+
+            <button
+              type="button"
+              data-testid="detail-export-markdown-button"
+              class="inline-flex min-h-11 items-center rounded-organic-sm border border-border-subtle bg-surface px-4 py-2 text-sm font-medium text-primary transition-colors hover:border-accent-primary/60 hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
+              [disabled]="exportingMarkdown()"
+              (click)="onExportMarkdown()">
+              {{ (exportingMarkdown() ? "export.exporting" : "export.exportMarkdown") | transloco }}
+            </button>
 
             <a
               data-testid="detail-edit-link"
@@ -395,6 +405,7 @@ export class EntryDetailComponent extends BaseComponent implements OnInit {
 
   deleteModalOpen = signal<boolean>(false);
   deleting = signal<boolean>(false);
+  exportingMarkdown = signal<boolean>(false);
 
   associationsControl = this.fb.control<string | null>(null);
 
@@ -415,6 +426,7 @@ export class EntryDetailComponent extends BaseComponent implements OnInit {
   );
 
   readonly #entryService = inject(EntryService);
+  readonly #exportService = inject(ExportService);
   readonly #symbolService = inject(SymbolService);
   readonly #symbolCategoryService = inject(SymbolCategoryService);
   readonly #transloco = inject(TranslocoService);
@@ -457,6 +469,28 @@ export class EntryDetailComponent extends BaseComponent implements OnInit {
           this.messageService.showSuccessMessage(this.#transloco.translate("entry.publishedSuccess"));
         },
         error: (error) => this.errorHandler.handleError(error),
+      });
+  }
+
+  onExportMarkdown(): void {
+    const current = this.entry();
+    if (!current || this.exportingMarkdown()) return;
+
+    this.exportingMarkdown.set(true);
+
+    this.#exportService
+      .exportEntryMarkdown$(current.id)
+      .pipe(
+        finalize(() => this.exportingMarkdown.set(false)),
+        takeUntilDestroyed(this.#destroyRef)
+      )
+      .subscribe({
+        next: () => {
+          this.messageService.showSuccessMessage(this.#transloco.translate("export.markdownSuccess"));
+        },
+        error: () => {
+          this.messageService.showErrorMessage(this.#transloco.translate("export.downloadError"));
+        },
       });
   }
 
