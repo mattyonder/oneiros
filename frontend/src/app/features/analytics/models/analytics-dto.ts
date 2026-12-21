@@ -1,4 +1,5 @@
 import { EmotionQuadrant } from "../../../shared/ui/models/domain-ui.types";
+import { EntryStatus, EntryType } from "../../entries/models/entry-dto";
 
 export type GraphNodeType = "SYMBOL" | "EMOTION" | "TAG";
 export type TimelinePeriod = "WEEK" | "MONTH";
@@ -146,4 +147,62 @@ export interface IWeeklySummaryDto {
   quadrants: IQuadrantDistributionDto[];
   unassignedEmotionCount: number;
   recurrences: IWeeklyRecurrenceItemDto[];
+}
+
+export interface IConstellationNodeDto {
+  id: string;
+  referenceId: string;
+  key: string;
+  type: GraphNodeType;
+  nodeType: GraphNodeType;
+  label: string;
+  occurrenceCount: number;
+  degree: number;
+  connectionWeight: number;
+  categoryName: string | null;
+  colorHex: string | null;
+  quadrant: EmotionQuadrant | null;
+  glyph: string | null;
+}
+
+export interface IConstellationEdgeDto {
+  sourceKey: string;
+  targetKey: string;
+  sourceNodeId: string;
+  targetNodeId: string;
+  sourceType: GraphNodeType;
+  targetType: GraphNodeType;
+  weight: number;
+  sharedEntriesCount: number;
+  degree: number;
+}
+
+export interface IConstellationGraphDto {
+  center: IConstellationNodeDto | null;
+  depth: number;
+  minFrequency: number;
+  limit: number;
+  availableNodes: IConstellationNodeDto[];
+  nodes: IConstellationNodeDto[];
+  edges: IConstellationEdgeDto[];
+}
+
+export interface IConstellationEntryEmotionDto {
+  id: string;
+  name: string;
+  colorHex: string | null;
+  quadrant: EmotionQuadrant | null;
+  glyph: string | null;
+}
+
+export interface IConstellationEntryItemDto {
+  id: string;
+  title: string | null;
+  occurredAt: string;
+  entryType: EntryType;
+  entryStatus: EntryStatus;
+  excerpt: string;
+  symbols: string[];
+  emotions: IConstellationEntryEmotionDto[];
+  tags: string[];
 }

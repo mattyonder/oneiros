@@ -3,7 +3,7 @@ import { Component, computed, DestroyRef, inject, OnInit, signal } from "@angula
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { ReactiveFormsModule } from "@angular/forms";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
-import { BehaviorSubject, finalize, forkJoin, switchMap, tap } from "rxjs";
+import { BehaviorSubject, finalize, switchMap, tap } from "rxjs";
 import { BaseComponent } from "../../shared/base.component";
 import { FormGroupOf } from "../../shared/types/form-group-of.type";
 import {
@@ -13,16 +13,10 @@ import {
   SegmentedControlComponent,
 } from "../../shared/ui";
 import { AnalyticsService } from "./analytics.service";
-import { CooccurrenceGraphComponent } from "./cooccurrence-graph/cooccurrence-graph.component";
 import { DreamClimateComponent } from "./dream-climate/dream-climate.component";
+import { DreamConstellationComponent } from "./dream-constellation/dream-constellation.component";
 import { WeeklySummaryComponent } from "./weekly-summary/weekly-summary.component";
-import {
-  IAnalyticsSummaryDto,
-  ICooccurrenceGraphDto,
-  IRankingItemDto,
-  ITimelinePointDto,
-  TimelinePeriod,
-} from "./models/analytics-dto";
+import { IAnalyticsSummaryDto, IRankingItemDto, ITimelinePointDto, TimelinePeriod } from "./models/analytics-dto";
 import { IAnalyticsFilter, IAnalyticsFilterForm } from "./models/analytics-filter";
 
 @Component({
@@ -36,8 +30,8 @@ import { IAnalyticsFilter, IAnalyticsFilterForm } from "./models/analytics-filte
     DateRangePickerComponent,
     EmptyStateComponent,
     SegmentedControlComponent,
-    CooccurrenceGraphComponent,
     DreamClimateComponent,
+    DreamConstellationComponent,
     WeeklySummaryComponent,
   ],
   template: `
@@ -296,7 +290,7 @@ import { IAnalyticsFilter, IAnalyticsFilterForm } from "./models/analytics-filte
         }
       }
 
-      <oneiros-cooccurrence-graph [graph]="graph()" [loading]="analyticsLoading()" />
+      <oneiros-dream-constellation [startDate]="activeStartDate()" [endDate]="activeEndDate()" />
     </section>
   `,
   host: {
@@ -305,7 +299,6 @@ import { IAnalyticsFilter, IAnalyticsFilterForm } from "./models/analytics-filte
 })
 export class AnalyticsComponent extends BaseComponent implements OnInit {
   summary = signal<IAnalyticsSummaryDto | null>(null);
-  graph = signal<ICooccurrenceGraphDto | null>(null);
   analyticsLoading = signal<boolean>(false);
   activeStartDate = signal<string | null>(null);
   activeEndDate = signal<string | null>(null);
@@ -385,17 +378,13 @@ export class AnalyticsComponent extends BaseComponent implements OnInit {
       .pipe(
         tap(() => this.analyticsLoading.set(true)),
         switchMap((filter) =>
-          forkJoin({
-            summary: this.#analyticsService.getSummary$(filter),
-            graph: this.#analyticsService.getGraph$(filter),
-          }).pipe(finalize(() => this.analyticsLoading.set(false)))
+          this.#analyticsService.getSummary$(filter).pipe(finalize(() => this.analyticsLoading.set(false)))
         ),
         takeUntilDestroyed(this.#destroyRef)
       )
       .subscribe({
-        next: ({ summary, graph }) => {
+        next: (summary) => {
           this.summary.set(summary);
-          this.graph.set(graph);
         },
         error: (error) => this.errorHandler.handleError(error),
       });

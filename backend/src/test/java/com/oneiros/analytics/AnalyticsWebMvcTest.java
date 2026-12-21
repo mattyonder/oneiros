@@ -83,18 +83,65 @@ class AnalyticsWebMvcTest {
                 List.of(new TimelinePointResponse(LocalDate.of(2026, 12, 7), 5, 3, 2))
         );
 
-        CooccurrenceGraphResponse graphResponse = new CooccurrenceGraphResponse(
-                List.of(
-                        new GraphNodeResponse(symbolId, "Mar", GraphNodeType.SYMBOL, 3, null, "Natureza"),
-                        new GraphNodeResponse(emotionId, "Calma", GraphNodeType.EMOTION, 2, "#38BDF8", null)
-                ),
-                List.of(new GraphEdgeResponse(symbolId, emotionId, 2))
-        );
+        ConstellationGraphResponse.ConstellationNodeItem symbolNode = ConstellationGraphResponse.ConstellationNodeItem
+                .builder()
+                .id(symbolId)
+                .referenceId(symbolId)
+                .key("SYMBOL:" + symbolId)
+                .type(GraphNodeType.SYMBOL)
+                .nodeType(GraphNodeType.SYMBOL)
+                .label("Mar")
+                .occurrenceCount(3)
+                .degree(0)
+                .connectionWeight(3)
+                .categoryName("Natureza")
+                .build();
+        ConstellationGraphResponse.ConstellationNodeItem emotionNode = ConstellationGraphResponse.ConstellationNodeItem
+                .builder()
+                .id(emotionId)
+                .referenceId(emotionId)
+                .key("EMOTION:" + emotionId)
+                .type(GraphNodeType.EMOTION)
+                .nodeType(GraphNodeType.EMOTION)
+                .label("Calma")
+                .occurrenceCount(2)
+                .degree(1)
+                .connectionWeight(2)
+                .colorHex("#38BDF8")
+                .build();
+        ConstellationGraphResponse graphResponse = ConstellationGraphResponse.builder()
+                .center(symbolNode)
+                .depth(1)
+                .minFrequency(1)
+                .limit(24)
+                .availableNodes(List.of(symbolNode, emotionNode))
+                .nodes(List.of(symbolNode, emotionNode))
+                .edges(List.of(ConstellationGraphResponse.ConstellationEdgeItem.builder()
+                        .sourceKey("SYMBOL:" + symbolId)
+                        .targetKey("EMOTION:" + emotionId)
+                        .sourceNodeId(symbolId)
+                        .targetNodeId(emotionId)
+                        .sourceType(GraphNodeType.SYMBOL)
+                        .targetType(GraphNodeType.EMOTION)
+                        .weight(2)
+                        .sharedEntriesCount(2)
+                        .degree(1)
+                        .build()))
+                .build();
 
         when(analyticsService.getSummary(user.id(), expectedFilter)).thenReturn(summaryResponse);
-        when(analyticsService.getGraph(
+        when(analyticsService.getConstellation(
                 user.id(),
-                new AnalyticsFilter(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31), null)
+                new ConstellationGraphFilter(
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        LocalDate.of(2026, 1, 1),
+                        LocalDate.of(2026, 12, 31),
+                        null
+                )
         )).thenReturn(graphResponse);
 
         mockMvc.perform(get("/api/analytics/summary")

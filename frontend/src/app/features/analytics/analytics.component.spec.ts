@@ -8,7 +8,7 @@ import { Observable, of } from "rxjs";
 import { API_CONFIG } from "../../core/config/api.config";
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from "../../core/i18n/supported-language.type";
 import { AnalyticsComponent } from "./analytics.component";
-import { IAnalyticsSummaryDto, ICooccurrenceGraphDto } from "./models/analytics-dto";
+import { IAnalyticsSummaryDto, IConstellationGraphDto } from "./models/analytics-dto";
 
 class AnalyticsTranslocoLoader implements TranslocoLoader {
   getTranslation(): Observable<Translation> {
@@ -33,6 +33,9 @@ class AnalyticsTranslocoLoader implements TranslocoLoader {
       ui: {
         clear: "Limpar",
         close: "Fechar",
+        selectOption: "Selecione uma opção",
+        searchOptions: "Buscar...",
+        noOptions: "Sem opções",
         date: {
           rangePlaceholder: "Selecionar período",
           selectStart: "Data inicial",
@@ -50,6 +53,13 @@ class AnalyticsTranslocoLoader implements TranslocoLoader {
           description: "Vincule símbolos.",
           action: "Explorar entradas",
         },
+      },
+      entry: {
+        dream: "Sonho",
+        reflection: "Reflexão",
+        untitledDream: "Sonho sem título",
+        untitledReflection: "Reflexão sem título",
+        statuses: { DRAFT: "Rascunho", PUBLISHED: "Publicado" },
       },
       analytics: {
         title: "Cartografia pessoal",
@@ -141,6 +151,39 @@ class AnalyticsTranslocoLoader implements TranslocoLoader {
           detectedRecurrences: "Recorrências",
           entriesCountShort: "{{count}}",
         },
+        constellation: {
+          title: "Constelação centrada",
+          subtitle: "Explore conexões.",
+          centerLabel: "Elemento em foco",
+          centerPlaceholder: "Escolher",
+          depthLabel: "Alcance",
+          depth1: "1º grau",
+          depth2: "2º grau",
+          minFrequencyLabel: "Frequência mínima",
+          decreaseFrequency: "Reduzir",
+          increaseFrequency: "Aumentar",
+          historyLabel: "Histórico",
+          previousFocus: "Voltar",
+          emptyTitle: "Sem conexões",
+          isolatedNotice: "Isolado.",
+          resetMinFrequency: "Reduzir para 1",
+          zoomOut: "Afastar",
+          zoomIn: "Aproximar",
+          recenter: "Recentralizar",
+          canvasAria: "Constelação",
+          doubleClickHint: "Duplo toque.",
+          firstDegreeList: "1º grau",
+          secondDegreeList: "2º grau",
+          noSecondDegree: "Sem segundo grau.",
+          focusShort: "Centralizar",
+          centerOnNode: "Centralizar em {{label}}",
+          centerEntriesLabel: "Entradas",
+          sharedEntriesLabel: "Entradas em comum",
+          openInTimeline: "Ver na linha do tempo",
+          noLinkedEntries: "Sem entradas.",
+          nodeAria: "{{label}}",
+          edgeAria: "{{source}} {{target}}",
+        },
       },
       error: {
         unexpected: "Erro inesperado.",
@@ -167,27 +210,57 @@ function criarResumo(): IAnalyticsSummaryDto {
   };
 }
 
-function criarGrafo(): ICooccurrenceGraphDto {
+function criarGrafo(): IConstellationGraphDto {
+  const ocean = {
+    id: "sym-1",
+    referenceId: "sym-1",
+    key: "SYMBOL:sym-1",
+    type: "SYMBOL" as const,
+    nodeType: "SYMBOL" as const,
+    label: "Oceano",
+    occurrenceCount: 5,
+    degree: 0,
+    connectionWeight: 5,
+    categoryName: "Natureza",
+    colorHex: null,
+    quadrant: null,
+    glyph: null,
+  };
+  const serenity = {
+    id: "emo-1",
+    referenceId: "emo-1",
+    key: "EMOTION:emo-1",
+    type: "EMOTION" as const,
+    nodeType: "EMOTION" as const,
+    label: "Serenidade",
+    occurrenceCount: 4,
+    degree: 1,
+    connectionWeight: 3,
+    categoryName: null,
+    colorHex: "#67C9B1",
+    quadrant: "LOW_ENERGY_POSITIVE" as const,
+    glyph: "circle",
+  };
   return {
-    nodes: [
+    center: ocean,
+    depth: 1,
+    minFrequency: 1,
+    limit: 24,
+    availableNodes: [ocean, serenity],
+    nodes: [ocean, serenity],
+    edges: [
       {
-        referenceId: "sym-1",
-        label: "Oceano",
-        nodeType: "SYMBOL",
-        occurrenceCount: 5,
-        colorHex: null,
-        categoryName: "Natureza",
-      },
-      {
-        referenceId: "emo-1",
-        label: "Serenidade",
-        nodeType: "EMOTION",
-        occurrenceCount: 4,
-        colorHex: "#67C9B1",
-        categoryName: null,
+        sourceKey: "EMOTION:emo-1",
+        targetKey: "SYMBOL:sym-1",
+        sourceNodeId: "emo-1",
+        targetNodeId: "sym-1",
+        sourceType: "EMOTION",
+        targetType: "SYMBOL",
+        weight: 3,
+        sharedEntriesCount: 3,
+        degree: 1,
       },
     ],
-    edges: [{ sourceNodeId: "sym-1", targetNodeId: "emo-1", sharedEntriesCount: 3 }],
   };
 }
 
@@ -263,13 +336,15 @@ describe("AnalyticsComponent", () => {
         unassignedEmotionCount: 0,
       });
     httpMock.expectOne("http://localhost:8080/api/analytics/summary?period=MONTH").flush(criarResumo());
-    httpMock.expectOne("http://localhost:8080/api/analytics/graph").flush(criarGrafo());
+    httpMock.expectOne((req) => req.url === "http://localhost:8080/api/analytics/graph").flush(criarGrafo());
+    httpMock.expectOne((req) => req.url === "http://localhost:8080/api/analytics/graph/entries").flush([]);
 
     await fixture.whenStable();
 
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector("[data-testid='weekly-summary-section']")).not.toBeNull();
     expect(element.querySelector("[data-testid='dream-climate-section']")).not.toBeNull();
+    expect(element.querySelector("[data-testid='dream-constellation-section']")).not.toBeNull();
     expect(element.querySelector("[data-testid='kpi-total-entries']")?.textContent?.trim()).toBe("10");
     expect(element.querySelector("[data-testid='kpi-dream-count']")?.textContent?.trim()).toBe("7");
     expect(element.querySelector("[data-testid='kpi-reflection-count']")?.textContent?.trim()).toBe("3");
@@ -277,7 +352,7 @@ describe("AnalyticsComponent", () => {
     expect(element.querySelector("[data-testid='analytics-rankings']")?.textContent).toContain("Serenidade");
     expect(element.querySelector("[data-testid='analytics-rankings']")?.textContent).toContain("#Noturno");
     expect(element.querySelectorAll("[data-testid='timeline-point']").length).toBe(2);
-    expect(element.querySelector("[data-testid='graph-inspector']")).toBeTruthy();
+    expect(element.querySelector("[data-testid='constellation-entries-panel']")).toBeTruthy();
   });
 
   it("deve recarregar summary e graph ao filtrar por período e limpar o recorte de datas", async () => {
@@ -323,7 +398,8 @@ describe("AnalyticsComponent", () => {
         unassignedEmotionCount: 0,
       });
     httpMock.expectOne("http://localhost:8080/api/analytics/summary?period=MONTH").flush(criarResumo());
-    httpMock.expectOne("http://localhost:8080/api/analytics/graph").flush(criarGrafo());
+    httpMock.expectOne((req) => req.url === "http://localhost:8080/api/analytics/graph").flush(criarGrafo());
+    httpMock.expectOne((req) => req.url === "http://localhost:8080/api/analytics/graph/entries").flush([]);
     await fixture.whenStable();
 
     const component = fixture.componentInstance;
@@ -335,9 +411,13 @@ describe("AnalyticsComponent", () => {
     httpMock
       .expectOne("http://localhost:8080/api/analytics/summary?startDate=2026-11-01&endDate=2026-12-15&period=WEEK")
       .flush({ ...criarResumo(), timelinePeriod: "WEEK" });
-    httpMock
-      .expectOne("http://localhost:8080/api/analytics/graph?startDate=2026-11-01&endDate=2026-12-15")
-      .flush(criarGrafo());
+    await fixture.whenStable();
+
+    const filteredGraphReq = httpMock.expectOne((req) => req.url === "http://localhost:8080/api/analytics/graph");
+    expect(filteredGraphReq.request.params.get("startDate")).toBe("2026-11-01");
+    expect(filteredGraphReq.request.params.get("endDate")).toBe("2026-12-15");
+    filteredGraphReq.flush(criarGrafo());
+    httpMock.expectOne((req) => req.url === "http://localhost:8080/api/analytics/graph/entries").flush([]);
 
     await fixture.whenStable();
     expect(component.hasDateRange()).toBe(true);
@@ -348,7 +428,10 @@ describe("AnalyticsComponent", () => {
       ...criarResumo(),
       timelinePeriod: "WEEK",
     });
-    httpMock.expectOne("http://localhost:8080/api/analytics/graph").flush(criarGrafo());
+    await fixture.whenStable();
+
+    httpMock.expectOne((req) => req.url === "http://localhost:8080/api/analytics/graph").flush(criarGrafo());
+    httpMock.expectOne((req) => req.url === "http://localhost:8080/api/analytics/graph/entries").flush([]);
 
     await fixture.whenStable();
     expect(component.hasDateRange()).toBe(false);

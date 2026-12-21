@@ -673,9 +673,20 @@ export class EntryListComponent extends BaseComponent implements OnInit {
     const queryParams = this.#route.snapshot.queryParamMap;
     const startDate = queryParams.get("startDate");
     const endDate = queryParams.get("endDate");
-    if (!startDate && !endDate) return;
+    const symbolId = queryParams.get("symbolId");
+    const emotionId = queryParams.get("emotionId");
+    const tagId = queryParams.get("tagId");
+    if (!startDate && !endDate && !symbolId && !emotionId && !tagId) return;
 
-    this.entryFilterFg.controls.dateRange.setValue({ start: startDate, end: endDate }, { emitEvent: false });
+    this.entryFilterFg.patchValue(
+      {
+        dateRange: { start: startDate, end: endDate },
+        symbolId,
+        emotionId,
+        tagId,
+      },
+      { emitEvent: false }
+    );
     this.filtersOpen.set(true);
     this.#applyFilters();
   }

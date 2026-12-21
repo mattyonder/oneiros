@@ -62,4 +62,50 @@ describe("AnalyticsService", () => {
     expect(req.request.method).toBe("GET");
     req.flush({});
   });
+
+  it("deve consultar constelação centrada enviando centerType, centerId, depth, minFrequency e includeDrafts", () => {
+    service
+      .getConstellation$({
+        centerType: "SYMBOL",
+        centerId: "sym-1",
+        depth: 2,
+        minFrequency: 2,
+        includeDrafts: true,
+        startDate: "2026-12-01",
+        endDate: "2026-12-31",
+      })
+      .subscribe();
+
+    const req = httpMock.expectOne((request) => request.url === "http://localhost:8080/api/analytics/graph");
+    expect(req.request.method).toBe("GET");
+    expect(req.request.params.get("centerType")).toBe("SYMBOL");
+    expect(req.request.params.get("centerId")).toBe("sym-1");
+    expect(req.request.params.get("depth")).toBe("2");
+    expect(req.request.params.get("minFrequency")).toBe("2");
+    expect(req.request.params.get("includeDrafts")).toBe("true");
+    expect(req.request.params.get("startDate")).toBe("2026-12-01");
+    expect(req.request.params.get("endDate")).toBe("2026-12-31");
+    req.flush({});
+  });
+
+  it("deve consultar entradas vinculadas ao nó ou par conectado via /api/analytics/graph/entries", () => {
+    service
+      .getConstellationEntries$({
+        nodeType: "SYMBOL",
+        nodeId: "sym-1",
+        connectedNodeType: "EMOTION",
+        connectedNodeId: "emo-1",
+        includeDrafts: false,
+      })
+      .subscribe();
+
+    const req = httpMock.expectOne((request) => request.url === "http://localhost:8080/api/analytics/graph/entries");
+    expect(req.request.method).toBe("GET");
+    expect(req.request.params.get("nodeType")).toBe("SYMBOL");
+    expect(req.request.params.get("nodeId")).toBe("sym-1");
+    expect(req.request.params.get("connectedNodeType")).toBe("EMOTION");
+    expect(req.request.params.get("connectedNodeId")).toBe("emo-1");
+    expect(req.request.params.get("includeDrafts")).toBe("false");
+    req.flush([]);
+  });
 });

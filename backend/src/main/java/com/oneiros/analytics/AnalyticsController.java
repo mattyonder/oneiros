@@ -1,6 +1,7 @@
 package com.oneiros.analytics;
 
 import com.oneiros.security.AuthenticatedController;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,8 +22,15 @@ public class AnalyticsController extends AuthenticatedController {
     }
 
     @GetMapping("/graph")
-    public ResponseEntity<CooccurrenceGraphResponse> getGraph(@ModelAttribute AnalyticsFilter filter) {
-        return ResponseEntity.ok(analyticsService.getGraph(currentUserId(), filter));
+    public ResponseEntity<ConstellationGraphResponse> getGraph(@ModelAttribute ConstellationGraphFilter filter) {
+        return ResponseEntity.ok(analyticsService.getConstellation(currentUserId(), filter));
+    }
+
+    @GetMapping("/graph/entries")
+    public ResponseEntity<List<ConstellationEntryItemResponse>> getGraphEntries(
+            @ModelAttribute ConstellationEntriesFilter filter
+    ) {
+        return ResponseEntity.ok(analyticsService.getGraphEntries(currentUserId(), filter));
     }
 
     @GetMapping("/climate")

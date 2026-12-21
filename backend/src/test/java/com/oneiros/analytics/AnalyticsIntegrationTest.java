@@ -291,6 +291,139 @@ class AnalyticsIntegrationTest {
                 .andExpect(jsonPath("$.recurrences.length()").value(0));
     }
 
+    @Test
+    void deveRetornarConstelacaoCentradaDePrimeiroESegundoGrauComEntradasVinculadasEIsolamento() throws Exception {
+        String tokenA = registerAndExtractToken("Constelacao A", "constelacao.a.t30@oneiros.dev", "SenhaForte1");
+        String tokenB = registerAndExtractToken("Constelacao B", "constelacao.b.t30@oneiros.dev", "SenhaForte1");
+
+        String categoryId = createAndExtractId(tokenA, "/api/symbol-categories", """
+                {
+                  "name": "Lugares"
+                }
+                """);
+        String farolId = createAndExtractId(tokenA, "/api/symbols", """
+                {
+                  "categoryId": "%s",
+                  "name": "Farol"
+                }
+                """.formatted(categoryId));
+        String ponteId = createAndExtractId(tokenA, "/api/symbols", """
+                {
+                  "categoryId": "%s",
+                  "name": "Ponte"
+                }
+                """.formatted(categoryId));
+        String serenidadeId = createAndExtractId(tokenA, "/api/emotions", """
+                {
+                  "name": "Serenidade",
+                  "colorHex": "#67C9B1",
+                  "quadrant": "LOW_ENERGY_POSITIVE",
+                  "glyph": "circle"
+                }
+                """);
+        String noturnoId = createAndExtractId(tokenA, "/api/tags", """
+                {
+                  "name": "Noturno"
+                }
+                """);
+
+        createAndExtractId(tokenA, "/api/entries", """
+                {
+                  "title": "Farol e calma 1",
+                  "entryType": "DREAM",
+                  "entryStatus": "PUBLISHED",
+                  "occurredAt": "2026-12-10",
+                  "rawNarrative": "Farol iluminado sobre a água.",
+                  "symbolIds": ["%s"],
+                  "emotionIds": ["%s"]
+                }
+                """.formatted(farolId, serenidadeId));
+
+        createAndExtractId(tokenA, "/api/entries", """
+                {
+                  "title": "Farol e calma 2",
+                  "entryType": "DREAM",
+                  "entryStatus": "PUBLISHED",
+                  "occurredAt": "2026-12-12",
+                  "rawNarrative": "Outro registro no farol.",
+                  "symbolIds": ["%s"],
+                  "emotionIds": ["%s"]
+                }
+                """.formatted(farolId, serenidadeId));
+
+        createAndExtractId(tokenA, "/api/entries", """
+                {
+                  "title": "Ponte noturna serena",
+                  "entryType": "DREAM",
+                  "entryStatus": "PUBLISHED",
+                  "occurredAt": "2026-12-14",
+                  "rawNarrative": "Atravessava uma ponte sob o céu calmo.",
+                  "symbolIds": ["%s"],
+                  "emotionIds": ["%s"],
+                  "tagIds": ["%s"]
+                }
+                """.formatted(ponteId, serenidadeId, noturnoId));
+
+        mockMvc.perform(get("/api/analytics/graph")
+                        .param("centerType", "SYMBOL")
+                        .param("centerId", farolId)
+                        .param("depth", "1")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.center.referenceId").value(farolId))
+                .andExpect(jsonPath("$.center.degree").value(0))
+                .andExpect(jsonPath("$.nodes.length()").value(2))
+                .andExpect(jsonPath("$.nodes[1].label").value("Serenidade"))
+                .andExpect(jsonPath("$.nodes[1].degree").value(1))
+                .andExpect(jsonPath("$.nodes[1].glyph").value("circle"))
+                .andExpect(jsonPath("$.edges.length()").value(1))
+                .andExpect(jsonPath("$.edges[0].weight").value(2));
+
+        mockMvc.perform(get("/api/analytics/graph")
+                        .param("centerType", "SYMBOL")
+                        .param("centerId", farolId)
+                        .param("depth", "2")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nodes.length()").value(4))
+                .andExpect(jsonPath("$.nodes[2].degree").value(2))
+                .andExpect(jsonPath("$.nodes[3].degree").value(2));
+
+        mockMvc.perform(get("/api/analytics/graph")
+                        .param("centerType", "SYMBOL")
+                        .param("centerId", farolId)
+                        .param("depth", "1")
+                        .param("minFrequency", "3")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.center.referenceId").value(farolId))
+                .andExpect(jsonPath("$.nodes.length()").value(1))
+                .andExpect(jsonPath("$.edges.length()").value(0));
+
+        mockMvc.perform(get("/api/analytics/graph/entries")
+                        .param("nodeType", "SYMBOL")
+                        .param("nodeId", farolId)
+                        .param("connectedNodeType", "EMOTION")
+                        .param("connectedNodeId", serenidadeId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].title").value("Farol e calma 2"))
+                .andExpect(jsonPath("$[1].title").value("Farol e calma 1"));
+
+        mockMvc.perform(get("/api/analytics/graph")
+                        .param("centerType", "SYMBOL")
+                        .param("centerId", farolId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenB))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/api/analytics/graph")
+                        .param("depth", "3")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.depth").isNotEmpty());
+    }
+
     private String createAndExtractId(String token, String path, String body) throws Exception {
         MvcResult result = mockMvc.perform(post(path)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)

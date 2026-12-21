@@ -1,5 +1,5 @@
 import { IDateRangeValue } from "../../../shared/ui";
-import { TimelinePeriod } from "./analytics-dto";
+import { GraphNodeType, TimelinePeriod } from "./analytics-dto";
 
 export interface IAnalyticsFilter {
   startDate?: string;
@@ -20,4 +20,26 @@ export interface IDreamClimateFilter {
 export interface IWeeklySummaryFilter {
   weekStart?: string;
   includeDrafts?: boolean;
+}
+
+export interface IConstellationGraphFilter {
+  centerType?: GraphNodeType;
+  centerId?: string;
+  depth?: 1 | 2;
+  minFrequency?: number;
+  includeDrafts?: boolean;
+  startDate?: string;
+  endDate?: string;
+  limit?: number;
+}
+
+export interface IConstellationEntriesFilter {
+  nodeType: GraphNodeType;
+  nodeId: string;
+  connectedNodeType?: GraphNodeType;
+  connectedNodeId?: string;
+  includeDrafts?: boolean;
+  startDate?: string;
+  endDate?: string;
+  limit?: number;
 }
