@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.oneiros.common.config.LocaleConfig;
 import com.oneiros.common.dto.PageResponse;
 import com.oneiros.common.exception.EntryNotFoundException;
+import com.oneiros.common.exception.EntryVersionConflictException;
 import com.oneiros.common.exception.FieldValidationException;
 import com.oneiros.common.exception.GlobalExceptionHandler;
 import com.oneiros.common.exception.SymbolNotFoundException;
@@ -73,19 +74,21 @@ class EntryWebMvcTest {
     void deveValidarEntradasObrigatoriasEFaixaDeClarezaEmPortuguesEIngles() throws Exception {
         mockAuthenticatedUser("token-entry-val");
 
+        String oversizedTitle = "a".repeat(201);
+
         mockMvc.perform(post("/api/entries")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer token-entry-val")
                         .header(HttpHeaders.ACCEPT_LANGUAGE, "pt-BR")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "title": "   ",
+                                  "title": "%s",
                                   "clarityLevel": 6,
                                   "rawNarrative": ""
                                 }
-                                """))
+                                """.formatted(oversizedTitle)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.title").value("O título da entrada é obrigatório."))
+                .andExpect(jsonPath("$.fieldErrors.title").value("O título da entrada deve ter no máximo 200 caracteres."))
                 .andExpect(jsonPath("$.fieldErrors.entryType").value("O tipo da entrada é obrigatório."))
                 .andExpect(jsonPath("$.fieldErrors.occurredAt").value("A data do ocorrido é obrigatória."))
                 .andExpect(jsonPath("$.fieldErrors.rawNarrative").value("O relato descritivo é obrigatório."))
@@ -120,6 +123,8 @@ class EntryWebMvcTest {
                 EntryType.DREAM,
                 DreamSubtype.LUCID,
                 5,
+                EntryStatus.PUBLISHED,
+                0L,
                 LocalDate.of(2026, 12, 12),
                 "Atravessava uma ponte suspensa sobre a neblina.",
                 "Lembra uma decisão recente.",
@@ -335,6 +340,43 @@ class EntryWebMvcTest {
                         .param("startDate", "data-invalida"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.startDate").isNotEmpty());
+    }
+
+    @Test
+    void deveRetornarConflictBilingueQuandoVersaoDaEntradaDivergir() throws Exception {
+        AuthenticatedUser user = mockAuthenticatedUser("token-entry-conflict");
+        UUID entryId = UUID.randomUUID();
+
+        when(entryService.patch(eq(user.id()), eq(entryId), any(PatchEntryRequest.class)))
+                .thenThrow(new EntryVersionConflictException());
+
+        mockMvc.perform(patch("/api/entries/" + entryId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-entry-conflict")
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "pt-BR")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "entryStatus": "PUBLISHED",
+                                  "version": 0
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message")
+                        .value("A entrada foi alterada por outra sessão. Recarregue os dados e tente novamente."));
+
+        mockMvc.perform(patch("/api/entries/" + entryId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-entry-conflict")
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "en-US")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "entryStatus": "PUBLISHED",
+                                  "version": 0
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message")
+                        .value("This entry was modified by another session. Reload the latest data and try again."));
     }
 
     private AuthenticatedUser mockAuthenticatedUser(String token) {

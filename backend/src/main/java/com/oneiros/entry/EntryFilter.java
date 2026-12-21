@@ -15,11 +15,26 @@ public record EntryFilter(
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
         LocalDate startDate,
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-        LocalDate endDate
+        LocalDate endDate,
+        EntryStatus status
 ) {
 
+    public EntryFilter(
+            String query,
+            EntryType entryType,
+            DreamSubtype dreamSubtype,
+            UUID symbolId,
+            UUID categoryId,
+            UUID emotionId,
+            UUID tagId,
+            LocalDate startDate,
+            LocalDate endDate
+    ) {
+        this(query, entryType, dreamSubtype, symbolId, categoryId, emotionId, tagId, startDate, endDate, null);
+    }
+
     public static EntryFilter empty() {
-        return new EntryFilter(null, null, null, null, null, null, null, null, null);
+        return new EntryFilter(null, null, null, null, null, null, null, null, null, null);
     }
 
     public EntryFilter normalized() {
@@ -33,7 +48,8 @@ public record EntryFilter(
                 emotionId,
                 tagId,
                 startDate,
-                endDate
+                endDate,
+                status
         );
     }
 }

@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.UUID;
 
 public record EntryRequest(
-        @NotBlank(message = "{validation.entry.title.notBlank}")
         @Size(max = 200, message = "{validation.entry.title.size}")
         String title,
 
@@ -35,6 +34,38 @@ public record EntryRequest(
 
         List<@NotNull(message = "{validation.entry.itemId.notNull}") UUID> emotionIds,
 
-        List<@NotNull(message = "{validation.entry.itemId.notNull}") UUID> tagIds
+        List<@NotNull(message = "{validation.entry.itemId.notNull}") UUID> tagIds,
+
+        EntryStatus entryStatus,
+
+        Long version
 ) {
+
+    public EntryRequest(
+            String title,
+            EntryType entryType,
+            DreamSubtype dreamSubtype,
+            Integer clarityLevel,
+            LocalDate occurredAt,
+            String rawNarrative,
+            String freeAssociations,
+            List<UUID> symbolIds,
+            List<UUID> emotionIds,
+            List<UUID> tagIds
+    ) {
+        this(
+                title,
+                entryType,
+                dreamSubtype,
+                clarityLevel,
+                occurredAt,
+                rawNarrative,
+                freeAssociations,
+                symbolIds,
+                emotionIds,
+                tagIds,
+                null,
+                null
+        );
+    }
 }

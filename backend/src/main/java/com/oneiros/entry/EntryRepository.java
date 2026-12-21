@@ -71,6 +71,10 @@ public interface EntryRepository extends JpaRepository<Entry, UUID> {
                       )
                       AND (CAST(:#{#filter.startDate()} AS DATE) IS NULL OR e.occurred_at >= CAST(:#{#filter.startDate()} AS DATE))
                       AND (CAST(:#{#filter.endDate()} AS DATE) IS NULL OR e.occurred_at <= CAST(:#{#filter.endDate()} AS DATE))
+                      AND (
+                          CAST(:#{#filter.status()?.name()} AS VARCHAR) IS NULL
+                          OR e.entry_status = CAST(:#{#filter.status()?.name()} AS entry_status)
+                      )
                     """,
             countQuery = """
                     SELECT COUNT(*)
@@ -128,6 +132,10 @@ public interface EntryRepository extends JpaRepository<Entry, UUID> {
                       )
                       AND (CAST(:#{#filter.startDate()} AS DATE) IS NULL OR e.occurred_at >= CAST(:#{#filter.startDate()} AS DATE))
                       AND (CAST(:#{#filter.endDate()} AS DATE) IS NULL OR e.occurred_at <= CAST(:#{#filter.endDate()} AS DATE))
+                      AND (
+                          CAST(:#{#filter.status()?.name()} AS VARCHAR) IS NULL
+                          OR e.entry_status = CAST(:#{#filter.status()?.name()} AS entry_status)
+                      )
                     """,
             nativeQuery = true
     )
@@ -154,11 +162,13 @@ public interface EntryRepository extends JpaRepository<Entry, UUID> {
                         entry_type = :entryType,
                         dream_subtype = :dreamSubtype,
                         clarity_level = CAST(:clarityLevel AS SMALLINT),
+                        entry_status = CAST(:entryStatus AS entry_status),
                         occurred_at = :occurredAt,
                         raw_narrative = :rawNarrative,
                         free_associations = :freeAssociations,
+                        version = version + 1,
                         updated_at = now()
-                    WHERE id = :id AND user_id = :userId
+                    WHERE id = :id AND user_id = :userId AND version = :expectedVersion
                     """,
             nativeQuery = true
     )
@@ -169,9 +179,11 @@ public interface EntryRepository extends JpaRepository<Entry, UUID> {
             @Param("entryType") String entryType,
             @Param("dreamSubtype") String dreamSubtype,
             @Param("clarityLevel") Integer clarityLevel,
+            @Param("entryStatus") String entryStatus,
             @Param("occurredAt") LocalDate occurredAt,
             @Param("rawNarrative") String rawNarrative,
-            @Param("freeAssociations") String freeAssociations
+            @Param("freeAssociations") String freeAssociations,
+            @Param("expectedVersion") Long expectedVersion
     );
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
@@ -179,15 +191,17 @@ public interface EntryRepository extends JpaRepository<Entry, UUID> {
             value = """
                     UPDATE entries
                     SET free_associations = :freeAssociations,
+                        version = version + 1,
                         updated_at = now()
-                    WHERE id = :id AND user_id = :userId
+                    WHERE id = :id AND user_id = :userId AND version = :expectedVersion
                     """,
             nativeQuery = true
     )
     int updateFreeAssociationsByIdAndUserId(
             @Param("id") UUID id,
             @Param("userId") UUID userId,
-            @Param("freeAssociations") String freeAssociations
+            @Param("freeAssociations") String freeAssociations,
+            @Param("expectedVersion") Long expectedVersion
     );
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)

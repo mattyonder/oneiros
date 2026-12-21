@@ -39,7 +39,7 @@ public class Entry {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
-    @Column(name = "title", nullable = false, length = 200)
+    @Column(name = "title", length = 200)
     private String title;
 
     @Enumerated(EnumType.STRING)
@@ -63,6 +63,16 @@ public class Entry {
     @Column(name = "free_associations", columnDefinition = "text")
     private String freeAssociations;
 
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(name = "entry_status", nullable = false, columnDefinition = "entry_status")
+    private EntryStatus entryStatus = EntryStatus.PUBLISHED;
+
+    @Builder.Default
+    @Column(name = "version", nullable = false)
+    private Long version = 0L;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
@@ -72,6 +82,12 @@ public class Entry {
     @PrePersist
     void onPrePersist() {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        if (this.entryStatus == null) {
+            this.entryStatus = EntryStatus.PUBLISHED;
+        }
+        if (this.version == null) {
+            this.version = 0L;
+        }
         this.createdAt = now;
         this.updatedAt = now;
     }
@@ -86,6 +102,7 @@ public class Entry {
             EntryType entryType,
             DreamSubtype dreamSubtype,
             Integer clarityLevel,
+            EntryStatus entryStatus,
             LocalDate occurredAt,
             String rawNarrative,
             String freeAssociations
@@ -94,9 +111,16 @@ public class Entry {
         this.entryType = entryType;
         this.dreamSubtype = dreamSubtype;
         this.clarityLevel = clarityLevel;
+        if (entryStatus != null) {
+            this.entryStatus = entryStatus;
+        }
         this.occurredAt = occurredAt;
         this.rawNarrative = rawNarrative;
         this.freeAssociations = freeAssociations;
+    }
+
+    public void publish() {
+        this.entryStatus = EntryStatus.PUBLISHED;
     }
 
     public void updateFreeAssociations(String freeAssociations) {

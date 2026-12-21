@@ -31,6 +31,7 @@ import com.oneiros.user.UserRepository;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -149,7 +150,7 @@ class EmotionTagWebMvcTest {
         UUID tagId = UUID.randomUUID();
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
 
-        EmotionResponse emotionResponse = new EmotionResponse(emotionId, "Calma", "#64748B", now);
+        EmotionResponse emotionResponse = new EmotionResponse(emotionId, "Calma", "#64748B", null, null, now);
         TagResponse tagResponse = new TagResponse(tagId, "Infância", now);
 
         Pageable defaultPageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.ASC, "name"));
@@ -301,6 +302,47 @@ class EmotionTagWebMvcTest {
                         .header(HttpHeaders.ACCEPT_LANGUAGE, "pt-BR"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Tag não encontrada."));
+    }
+
+    @Test
+    void deveListarEImportarPresetsDeEmocoesRespeitandoAcceptLanguage() throws Exception {
+        AuthenticatedUser user = mockAuthenticatedUser("token-presets");
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+
+        when(emotionService.listPresets(any(Locale.class)))
+                .thenAnswer(invocation -> EmotionPresetCatalog.forLocale(invocation.getArgument(0)));
+        when(emotionService.importPresets(eq(user.id()), any(Locale.class)))
+                .thenReturn(List.of(new EmotionResponse(
+                        UUID.randomUUID(),
+                        "Serenidade / Paz",
+                        "#67C9B1",
+                        EmotionQuadrant.LOW_ENERGY_POSITIVE,
+                        "circle",
+                        now
+                )));
+
+        mockMvc.perform(get("/api/emotions/presets")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-presets")
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "pt-BR"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(8))
+                .andExpect(jsonPath("$[0].name").value("Êxtase / Assombro"))
+                .andExpect(jsonPath("$[0].quadrant").value("HIGH_ENERGY_POSITIVE"))
+                .andExpect(jsonPath("$[0].glyph").value("star"))
+                .andExpect(jsonPath("$[0].colorHex").value("#ECBC5E"));
+
+        mockMvc.perform(get("/api/emotions/presets")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-presets")
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "en-US"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("Ecstasy / Wonder"));
+
+        mockMvc.perform(post("/api/emotions/presets/import")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-presets")
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "pt-BR"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].quadrant").value("LOW_ENERGY_POSITIVE"))
+                .andExpect(jsonPath("$[0].glyph").value("circle"));
     }
 
     private AuthenticatedUser mockAuthenticatedUser(String token) {

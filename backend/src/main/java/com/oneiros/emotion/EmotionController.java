@@ -3,6 +3,8 @@ package com.oneiros.emotion;
 import com.oneiros.common.dto.PageResponse;
 import com.oneiros.security.AuthenticatedController;
 import jakarta.validation.Valid;
+import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -33,6 +35,16 @@ public class EmotionController extends AuthenticatedController {
             @PageableDefault(size = 20, sort = "name", direction = Sort.Direction.ASC) Pageable pageable
     ) {
         return ResponseEntity.ok(emotionService.list(currentUserId(), filter, pageable));
+    }
+
+    @GetMapping("/presets")
+    public ResponseEntity<List<EmotionPresetResponse>> listPresets(Locale locale) {
+        return ResponseEntity.ok(emotionService.listPresets(locale));
+    }
+
+    @PostMapping("/presets/import")
+    public ResponseEntity<List<EmotionResponse>> importPresets(Locale locale) {
+        return ResponseEntity.ok(emotionService.importPresets(currentUserId(), locale));
     }
 
     @GetMapping("/{id}")

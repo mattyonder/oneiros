@@ -55,6 +55,7 @@ class UserProfileServiceTest {
         assertThat(response.name()).isEqualTo("Mateus Santos");
         assertThat(response.email()).isEqualTo("mateus@oneiros.dev");
         assertThat(response.preferredLanguage()).isEqualTo("pt-BR");
+        assertThat(response.preferredTheme()).isEqualTo(ThemePreference.NOCTURNE);
         assertThat(response.createdAt()).isEqualTo(now);
         assertThat(response.updatedAt()).isEqualTo(now);
     }
@@ -90,25 +91,33 @@ class UserProfileServiceTest {
                 .email("mateus@oneiros.dev")
                 .passwordHash("$2a$10$currentHash")
                 .preferredLanguage("en-US")
+                .preferredTheme(ThemePreference.LIMINAR)
                 .createdAt(createdAt)
                 .updatedAt(updatedAt)
                 .build();
 
-        UpdateUserProfileRequest request = new UpdateUserProfileRequest("  Mateus Silva  ", "en-US", null, null);
+        UpdateUserProfileRequest request = new UpdateUserProfileRequest(
+                "  Mateus Silva  ",
+                "en-US",
+                ThemePreference.LIMINAR,
+                null,
+                null
+        );
 
         when(userRepository.findProfileById(userId))
                 .thenReturn(Optional.of(currentUser))
                 .thenReturn(Optional.of(refreshedUser));
-        when(userRepository.updateProfileById(userId, "Mateus Silva", "$2a$10$currentHash", "en-US"))
+        when(userRepository.updateProfileById(userId, "Mateus Silva", "$2a$10$currentHash", "en-US", "LIMINAR"))
                 .thenReturn(1);
 
         UserProfileResponse response = userProfileService.updateProfile(userId, request);
 
         assertThat(response.name()).isEqualTo("Mateus Silva");
         assertThat(response.preferredLanguage()).isEqualTo("en-US");
+        assertThat(response.preferredTheme()).isEqualTo(ThemePreference.LIMINAR);
         verify(passwordEncoder, never()).matches(anyString(), anyString());
         verify(passwordEncoder, never()).encode(anyString());
-        verify(userRepository).updateProfileById(userId, "Mateus Silva", "$2a$10$currentHash", "en-US");
+        verify(userRepository).updateProfileById(userId, "Mateus Silva", "$2a$10$currentHash", "en-US", "LIMINAR");
     }
 
     @Test
@@ -137,13 +146,13 @@ class UserProfileServiceTest {
                 .thenReturn(Optional.of(refreshedUser));
         when(passwordEncoder.matches("SenhaAtual1", "$2a$10$oldHash")).thenReturn(true);
         when(passwordEncoder.encode("NovaSenha2")).thenReturn("$2a$10$newHash");
-        when(userRepository.updateProfileById(userId, "Mateus", "$2a$10$newHash", "pt-BR")).thenReturn(1);
+        when(userRepository.updateProfileById(userId, "Mateus", "$2a$10$newHash", "pt-BR", "NOCTURNE")).thenReturn(1);
 
         UserProfileResponse response = userProfileService.updateProfile(userId, request);
 
         assertThat(response.id()).isEqualTo(userId);
         verify(passwordEncoder).encode("NovaSenha2");
-        verify(userRepository).updateProfileById(userId, "Mateus", "$2a$10$newHash", "pt-BR");
+        verify(userRepository).updateProfileById(userId, "Mateus", "$2a$10$newHash", "pt-BR", "NOCTURNE");
     }
 
     @Test
@@ -166,7 +175,7 @@ class UserProfileServiceTest {
                 .extracting("field", "message")
                 .containsExactly("currentPassword", "profile.error.currentPasswordRequired");
 
-        verify(userRepository, never()).updateProfileById(any(), any(), any(), any());
+        verify(userRepository, never()).updateProfileById(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -189,7 +198,7 @@ class UserProfileServiceTest {
                 .extracting("field", "message")
                 .containsExactly("newPassword", "profile.error.newPasswordRequired");
 
-        verify(userRepository, never()).updateProfileById(any(), any(), any(), any());
+        verify(userRepository, never()).updateProfileById(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -213,7 +222,7 @@ class UserProfileServiceTest {
                 .extracting("field", "message")
                 .containsExactly("currentPassword", "profile.error.invalidCurrentPassword");
 
-        verify(userRepository, never()).updateProfileById(any(), any(), any(), any());
+        verify(userRepository, never()).updateProfileById(any(), any(), any(), any(), any());
     }
 
     @Test

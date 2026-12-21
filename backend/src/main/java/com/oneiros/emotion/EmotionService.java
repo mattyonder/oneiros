@@ -4,6 +4,7 @@ import com.oneiros.common.dto.PageResponse;
 import com.oneiros.common.dto.PaginationUtils;
 import com.oneiros.common.exception.EmotionAlreadyExistsException;
 import com.oneiros.common.exception.EmotionNotFoundException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -53,6 +54,34 @@ public class EmotionService {
         return EmotionResponse.from(emotion);
     }
 
+    public List<EmotionPresetResponse> listPresets(Locale locale) {
+        return EmotionPresetCatalog.forLocale(locale);
+    }
+
+    @Transactional
+    public List<EmotionResponse> importPresets(UUID userId, Locale locale) {
+        List<EmotionPresetResponse> presets = EmotionPresetCatalog.forLocale(locale);
+        List<EmotionResponse> created = new ArrayList<>();
+
+        for (EmotionPresetResponse preset : presets) {
+            if (emotionRepository.existsByUserIdAndNameIgnoreCase(userId, preset.name())) {
+                continue;
+            }
+
+            Emotion emotion = Emotion.builder()
+                    .userId(userId)
+                    .name(preset.name())
+                    .colorHex(preset.colorHex())
+                    .quadrant(preset.quadrant())
+                    .glyph(preset.glyph())
+                    .build();
+
+            created.add(EmotionResponse.from(emotionRepository.save(emotion)));
+        }
+
+        return created;
+    }
+
     @Transactional
     public EmotionResponse create(UUID userId, EmotionRequest request) {
         String normalizedName = request.name().trim();
@@ -65,6 +94,8 @@ public class EmotionService {
                 .userId(userId)
                 .name(normalizedName)
                 .colorHex(normalizeColorHex(request.colorHex()))
+                .quadrant(request.quadrant())
+                .glyph(normalizeGlyph(request.glyph()))
                 .build();
 
         Emotion savedEmotion = emotionRepository.save(emotion);
@@ -82,13 +113,16 @@ public class EmotionService {
         }
 
         String normalizedColorHex = normalizeColorHex(request.colorHex());
-        existingEmotion.updateDetails(normalizedName, normalizedColorHex);
+        String normalizedGlyph = normalizeGlyph(request.glyph());
+        existingEmotion.updateDetails(normalizedName, normalizedColorHex, request.quadrant(), normalizedGlyph);
 
         int updatedRows = emotionRepository.updateByIdAndUserId(
                 id,
                 userId,
                 existingEmotion.getName(),
-                existingEmotion.getColorHex()
+                existingEmotion.getColorHex(),
+                existingEmotion.getQuadrant() != null ? existingEmotion.getQuadrant().name() : null,
+                existingEmotion.getGlyph()
         );
 
         if (updatedRows == 0) {
@@ -114,5 +148,12 @@ public class EmotionService {
             return Emotion.DEFAULT_COLOR_HEX;
         }
         return colorHex.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private String normalizeGlyph(String glyph) {
+        if (glyph == null || glyph.isBlank()) {
+            return null;
+        }
+        return glyph.trim();
     }
 }

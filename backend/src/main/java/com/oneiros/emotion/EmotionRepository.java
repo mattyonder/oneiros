@@ -22,6 +22,10 @@ public interface EmotionRepository extends JpaRepository<Emotion, UUID> {
                           CAST(:#{#filter.name()} AS TEXT) IS NULL
                           OR LOWER(em.name) LIKE LOWER(CONCAT('%', CAST(:#{#filter.name()} AS TEXT), '%'))
                       )
+                      AND (
+                          CAST(:#{#filter.quadrant()?.name()} AS VARCHAR) IS NULL
+                          OR em.quadrant = CAST(:#{#filter.quadrant()?.name()} AS emotion_quadrant)
+                      )
                     """,
             countQuery = """
                     SELECT COUNT(*)
@@ -30,6 +34,10 @@ public interface EmotionRepository extends JpaRepository<Emotion, UUID> {
                       AND (
                           CAST(:#{#filter.name()} AS TEXT) IS NULL
                           OR LOWER(em.name) LIKE LOWER(CONCAT('%', CAST(:#{#filter.name()} AS TEXT), '%'))
+                      )
+                      AND (
+                          CAST(:#{#filter.quadrant()?.name()} AS VARCHAR) IS NULL
+                          OR em.quadrant = CAST(:#{#filter.quadrant()?.name()} AS emotion_quadrant)
                       )
                     """,
             nativeQuery = true
@@ -80,7 +88,9 @@ public interface EmotionRepository extends JpaRepository<Emotion, UUID> {
             value = """
                     UPDATE emotions
                     SET name = :name,
-                        color_hex = :colorHex
+                        color_hex = :colorHex,
+                        quadrant = CAST(:quadrant AS emotion_quadrant),
+                        glyph = :glyph
                     WHERE id = :id AND user_id = :userId
                     """,
             nativeQuery = true
@@ -89,7 +99,9 @@ public interface EmotionRepository extends JpaRepository<Emotion, UUID> {
             @Param("id") UUID id,
             @Param("userId") UUID userId,
             @Param("name") String name,
-            @Param("colorHex") String colorHex
+            @Param("colorHex") String colorHex,
+            @Param("quadrant") String quadrant,
+            @Param("glyph") String glyph
     );
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)

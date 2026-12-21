@@ -208,6 +208,56 @@ class EmotionTagIntegrationTest {
                 .andExpect(jsonPath("$.name").value("Labirinto"));
     }
 
+    @Test
+    void devePersistirQuadranteGlifoEImportarPresetsSemSobrescreverExistentes() throws Exception {
+        String token = registerAndExtractToken("Usuario Presets", "presets.t20@oneiros.dev", "SenhaForte1");
+
+        MvcResult created = mockMvc.perform(post("/api/emotions")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Êxtase / Assombro",
+                                  "colorHex": "#112233",
+                                  "quadrant": "HIGH_ENERGY_POSITIVE",
+                                  "glyph": "star"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.quadrant").value("HIGH_ENERGY_POSITIVE"))
+                .andExpect(jsonPath("$.glyph").value("star"))
+                .andExpect(jsonPath("$.colorHex").value("#112233"))
+                .andReturn();
+
+        String emotionId = objectMapper.readTree(created.getResponse().getContentAsString()).get("id").asString();
+
+        mockMvc.perform(get("/api/emotions/presets")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "en-US"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(8))
+                .andExpect(jsonPath("$[6].name").value("Serenity / Peace"))
+                .andExpect(jsonPath("$[6].glyph").value("circle"))
+                .andExpect(jsonPath("$[6].colorHex").value("#67C9B1"));
+
+        mockMvc.perform(post("/api/emotions/presets/import")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "pt-BR"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(7));
+
+        mockMvc.perform(get("/api/emotions/" + emotionId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.colorHex").value("#112233"));
+
+        mockMvc.perform(get("/api/emotions")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .param("quadrant", "LOW_ENERGY_POSITIVE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2));
+    }
+
     private String registerAndExtractToken(String name, String email, String password) throws Exception {
         String payload = """
                 {

@@ -13,6 +13,7 @@ import com.oneiros.common.exception.EmotionNotFoundException;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -209,24 +210,46 @@ class EmotionServiceTest {
                 .userId(userId)
                 .name("Inquietude")
                 .colorHex("#EF4444")
+                .quadrant(EmotionQuadrant.HIGH_ENERGY_NEGATIVE)
+                .glyph("triangle")
                 .createdAt(createdAt)
                 .build();
 
-        EmotionRequest request = new EmotionRequest("  Inquietude  ", "#ef4444");
+        EmotionRequest request = new EmotionRequest(
+                "  Inquietude  ",
+                "#ef4444",
+                EmotionQuadrant.HIGH_ENERGY_NEGATIVE,
+                "  triangle  "
+        );
 
         when(emotionRepository.findByIdAndUserId(emotionId, userId))
                 .thenReturn(Optional.of(existing))
                 .thenReturn(Optional.of(refreshed));
         when(emotionRepository.existsByUserIdAndNameIgnoreCaseAndIdNot(userId, "Inquietude", emotionId))
                 .thenReturn(false);
-        when(emotionRepository.updateByIdAndUserId(emotionId, userId, "Inquietude", "#EF4444"))
-                .thenReturn(1);
+        when(emotionRepository.updateByIdAndUserId(
+                emotionId,
+                userId,
+                "Inquietude",
+                "#EF4444",
+                "HIGH_ENERGY_NEGATIVE",
+                "triangle"
+        )).thenReturn(1);
 
         EmotionResponse response = emotionService.update(userId, emotionId, request);
 
         assertThat(response.name()).isEqualTo("Inquietude");
         assertThat(response.colorHex()).isEqualTo("#EF4444");
-        verify(emotionRepository).updateByIdAndUserId(emotionId, userId, "Inquietude", "#EF4444");
+        assertThat(response.quadrant()).isEqualTo(EmotionQuadrant.HIGH_ENERGY_NEGATIVE);
+        assertThat(response.glyph()).isEqualTo("triangle");
+        verify(emotionRepository).updateByIdAndUserId(
+                emotionId,
+                userId,
+                "Inquietude",
+                "#EF4444",
+                "HIGH_ENERGY_NEGATIVE",
+                "triangle"
+        );
     }
 
     @Test
@@ -255,13 +278,13 @@ class EmotionServiceTest {
                 .thenReturn(Optional.of(refreshed));
         when(emotionRepository.existsByUserIdAndNameIgnoreCaseAndIdNot(userId, "Medo", emotionId))
                 .thenReturn(false);
-        when(emotionRepository.updateByIdAndUserId(emotionId, userId, "Medo", "#64748B"))
+        when(emotionRepository.updateByIdAndUserId(emotionId, userId, "Medo", "#64748B", null, null))
                 .thenReturn(1);
 
         EmotionResponse response = emotionService.update(userId, emotionId, request);
 
         assertThat(response.colorHex()).isEqualTo("#64748B");
-        verify(emotionRepository).updateByIdAndUserId(emotionId, userId, "Medo", "#64748B");
+        verify(emotionRepository).updateByIdAndUserId(emotionId, userId, "Medo", "#64748B", null, null);
     }
 
     @Test
@@ -284,7 +307,7 @@ class EmotionServiceTest {
         assertThatThrownBy(() -> emotionService.update(userId, emotionId, request))
                 .isInstanceOf(EmotionAlreadyExistsException.class);
 
-        verify(emotionRepository, never()).updateByIdAndUserId(any(), any(), any(), any());
+        verify(emotionRepository, never()).updateByIdAndUserId(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -298,7 +321,7 @@ class EmotionServiceTest {
         assertThatThrownBy(() -> emotionService.update(otherUserId, emotionId, request))
                 .isInstanceOf(EmotionNotFoundException.class);
 
-        verify(emotionRepository, never()).updateByIdAndUserId(any(), any(), any(), any());
+        verify(emotionRepository, never()).updateByIdAndUserId(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -322,5 +345,83 @@ class EmotionServiceTest {
 
         assertThatThrownBy(() -> emotionService.delete(otherUserId, emotionId))
                 .isInstanceOf(EmotionNotFoundException.class);
+    }
+
+    @Test
+    void deveCriarEmocaoComQuadranteEGlifoNormalizado() {
+        UUID userId = UUID.randomUUID();
+        EmotionRequest request = new EmotionRequest(
+                "Assombro",
+                "#ecbc5e",
+                EmotionQuadrant.HIGH_ENERGY_POSITIVE,
+                "  star  "
+        );
+
+        when(emotionRepository.existsByUserIdAndNameIgnoreCase(userId, "Assombro")).thenReturn(false);
+        when(emotionRepository.save(any(Emotion.class))).thenAnswer(invocation -> {
+            Emotion entity = invocation.getArgument(0);
+            return Emotion.builder()
+                    .id(UUID.randomUUID())
+                    .userId(entity.getUserId())
+                    .name(entity.getName())
+                    .colorHex(entity.getColorHex())
+                    .quadrant(entity.getQuadrant())
+                    .glyph(entity.getGlyph())
+                    .createdAt(OffsetDateTime.now(ZoneOffset.UTC))
+                    .build();
+        });
+
+        EmotionResponse response = emotionService.create(userId, request);
+
+        assertThat(response.quadrant()).isEqualTo(EmotionQuadrant.HIGH_ENERGY_POSITIVE);
+        assertThat(response.glyph()).isEqualTo("star");
+        assertThat(response.colorHex()).isEqualTo("#ECBC5E");
+    }
+
+    @Test
+    void deveRetornarPresetsLocalizadosCobrindoOsQuatroQuadrantesDeRussell() {
+        List<EmotionPresetResponse> ptPresets = emotionService.listPresets(Locale.forLanguageTag("pt-BR"));
+        List<EmotionPresetResponse> enPresets = emotionService.listPresets(Locale.forLanguageTag("en-US"));
+
+        assertThat(ptPresets).hasSize(8);
+        assertThat(enPresets).hasSize(8);
+        assertThat(ptPresets)
+                .extracting(EmotionPresetResponse::quadrant)
+                .contains(EmotionQuadrant.values());
+        assertThat(ptPresets.getFirst().name()).isEqualTo("Êxtase / Assombro");
+        assertThat(ptPresets.getFirst().glyph()).isEqualTo("star");
+        assertThat(ptPresets.getFirst().colorHex()).isEqualTo("#ECBC5E");
+        assertThat(enPresets.getFirst().name()).isEqualTo("Ecstasy / Wonder");
+    }
+
+    @Test
+    void deveImportarPresetsSemSobrescreverEmocoesExistentesDoUsuario() {
+        UUID userId = UUID.randomUUID();
+
+        when(emotionRepository.existsByUserIdAndNameIgnoreCase(userId, "Êxtase / Assombro")).thenReturn(true);
+        when(emotionRepository.existsByUserIdAndNameIgnoreCase(userId, "Euforia / Curiosidade")).thenReturn(false);
+        when(emotionRepository.existsByUserIdAndNameIgnoreCase(userId, "Medo / Angústia")).thenReturn(false);
+        when(emotionRepository.existsByUserIdAndNameIgnoreCase(userId, "Tensão / Estranheza")).thenReturn(false);
+        when(emotionRepository.existsByUserIdAndNameIgnoreCase(userId, "Melancolia / Luto")).thenReturn(false);
+        when(emotionRepository.existsByUserIdAndNameIgnoreCase(userId, "Nostalgia / Bruma")).thenReturn(false);
+        when(emotionRepository.existsByUserIdAndNameIgnoreCase(userId, "Serenidade / Paz")).thenReturn(false);
+        when(emotionRepository.existsByUserIdAndNameIgnoreCase(userId, "Acolhimento / Calma")).thenReturn(false);
+        when(emotionRepository.save(any(Emotion.class))).thenAnswer(invocation -> {
+            Emotion entity = invocation.getArgument(0);
+            return Emotion.builder()
+                    .id(UUID.randomUUID())
+                    .userId(entity.getUserId())
+                    .name(entity.getName())
+                    .colorHex(entity.getColorHex())
+                    .quadrant(entity.getQuadrant())
+                    .glyph(entity.getGlyph())
+                    .createdAt(OffsetDateTime.now(ZoneOffset.UTC))
+                    .build();
+        });
+
+        List<EmotionResponse> imported = emotionService.importPresets(userId, Locale.forLanguageTag("pt-BR"));
+
+        assertThat(imported).hasSize(7);
+        assertThat(imported).extracting(EmotionResponse::name).doesNotContain("Êxtase / Assombro");
     }
 }

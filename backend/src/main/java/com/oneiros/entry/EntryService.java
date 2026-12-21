@@ -4,6 +4,7 @@ import com.oneiros.common.dto.PageResponse;
 import com.oneiros.common.dto.PaginationUtils;
 import com.oneiros.common.exception.EmotionNotFoundException;
 import com.oneiros.common.exception.EntryNotFoundException;
+import com.oneiros.common.exception.EntryVersionConflictException;
 import com.oneiros.common.exception.FieldValidationException;
 import com.oneiros.common.exception.SymbolNotFoundException;
 import com.oneiros.common.exception.TagNotFoundException;
@@ -121,12 +122,18 @@ public class EntryService {
         List<Emotion> emotions = validateAndFetchEmotions(userId, uniqueEmotionIds);
         List<Tag> tags = validateAndFetchTags(userId, uniqueTagIds);
 
+        EntryStatus entryStatus = request.entryStatus() != null
+                ? request.entryStatus()
+                : EntryStatus.PUBLISHED;
+
         Entry entry = Entry.builder()
                 .userId(userId)
-                .title(request.title().trim())
+                .title(normalizeOptionalText(request.title()))
                 .entryType(request.entryType())
                 .dreamSubtype(request.dreamSubtype())
                 .clarityLevel(request.clarityLevel())
+                .entryStatus(entryStatus)
+                .version(0L)
                 .occurredAt(request.occurredAt())
                 .rawNarrative(request.rawNarrative().trim())
                 .freeAssociations(normalizeOptionalText(request.freeAssociations()))
@@ -153,34 +160,32 @@ public class EntryService {
         List<Emotion> emotions = validateAndFetchEmotions(userId, uniqueEmotionIds);
         List<Tag> tags = validateAndFetchTags(userId, uniqueTagIds);
 
-        String normalizedTitle = request.title().trim();
+        String normalizedTitle = normalizeOptionalText(request.title());
         String normalizedRawNarrative = request.rawNarrative().trim();
         String normalizedFreeAssociations = normalizeOptionalText(request.freeAssociations());
-
-        existingEntry.updateDetails(
-                normalizedTitle,
-                request.entryType(),
-                request.dreamSubtype(),
-                request.clarityLevel(),
-                request.occurredAt(),
-                normalizedRawNarrative,
-                normalizedFreeAssociations
-        );
+        EntryStatus targetStatus = request.entryStatus() != null
+                ? request.entryStatus()
+                : existingEntry.getEntryStatus();
+        Long expectedVersion = request.version() != null
+                ? request.version()
+                : existingEntry.getVersion();
 
         int updatedRows = entryRepository.updateByIdAndUserId(
                 id,
                 userId,
-                existingEntry.getTitle(),
-                existingEntry.getEntryType().name(),
-                existingEntry.getDreamSubtype() != null ? existingEntry.getDreamSubtype().name() : null,
-                existingEntry.getClarityLevel(),
-                existingEntry.getOccurredAt(),
-                existingEntry.getRawNarrative(),
-                existingEntry.getFreeAssociations()
+                normalizedTitle,
+                request.entryType().name(),
+                request.dreamSubtype() != null ? request.dreamSubtype().name() : null,
+                request.clarityLevel(),
+                targetStatus.name(),
+                request.occurredAt(),
+                normalizedRawNarrative,
+                normalizedFreeAssociations,
+                expectedVersion
         );
 
         if (updatedRows == 0) {
-            throw new EntryNotFoundException();
+            throw new EntryVersionConflictException();
         }
 
         entryRepository.deleteEntrySymbolsByEntryIdAndUserId(id, userId);
@@ -195,21 +200,124 @@ public class EntryService {
     }
 
     @Transactional
+    public EntryResponse patch(UUID userId, UUID id, PatchEntryRequest request) {
+        Entry existingEntry = entryRepository.findByIdAndUserId(id, userId)
+                .orElseThrow(EntryNotFoundException::new);
+
+        EntryType targetEntryType = request.entryType() != null
+                ? request.entryType()
+                : existingEntry.getEntryType();
+        DreamSubtype targetDreamSubtype = targetEntryType == EntryType.REFLECTION && request.dreamSubtype() == null
+                ? null
+                : (request.dreamSubtype() != null ? request.dreamSubtype() : existingEntry.getDreamSubtype());
+        Integer targetClarityLevel = targetEntryType == EntryType.REFLECTION && request.clarityLevel() == null
+                ? null
+                : (request.clarityLevel() != null ? request.clarityLevel() : existingEntry.getClarityLevel());
+
+        validateDreamAttributes(targetEntryType, targetDreamSubtype, targetClarityLevel);
+
+        String targetTitle = request.title() != null
+                ? normalizeOptionalText(request.title())
+                : existingEntry.getTitle();
+        LocalDate targetOccurredAt = request.occurredAt() != null
+                ? request.occurredAt()
+                : existingEntry.getOccurredAt();
+
+        String targetRawNarrative = existingEntry.getRawNarrative();
+        if (request.rawNarrative() != null) {
+            String trimmedNarrative = request.rawNarrative().trim();
+            if (trimmedNarrative.isEmpty()) {
+                throw new FieldValidationException("rawNarrative", "validation.entry.rawNarrative.notBlank");
+            }
+            targetRawNarrative = trimmedNarrative;
+        }
+
+        String targetFreeAssociations = request.freeAssociations() != null
+                ? normalizeOptionalText(request.freeAssociations())
+                : existingEntry.getFreeAssociations();
+        EntryStatus targetStatus = request.entryStatus() != null
+                ? request.entryStatus()
+                : existingEntry.getEntryStatus();
+        Long expectedVersion = request.version() != null
+                ? request.version()
+                : existingEntry.getVersion();
+
+        Set<UUID> uniqueSymbolIds = request.symbolIds() != null ? normalizeIdList(request.symbolIds()) : null;
+        Set<UUID> uniqueEmotionIds = request.emotionIds() != null ? normalizeIdList(request.emotionIds()) : null;
+        Set<UUID> uniqueTagIds = request.tagIds() != null ? normalizeIdList(request.tagIds()) : null;
+
+        if (uniqueSymbolIds != null) {
+            validateAndFetchSymbols(userId, uniqueSymbolIds);
+        }
+        if (uniqueEmotionIds != null) {
+            validateAndFetchEmotions(userId, uniqueEmotionIds);
+        }
+        if (uniqueTagIds != null) {
+            validateAndFetchTags(userId, uniqueTagIds);
+        }
+
+        int updatedRows = entryRepository.updateByIdAndUserId(
+                id,
+                userId,
+                targetTitle,
+                targetEntryType.name(),
+                targetDreamSubtype != null ? targetDreamSubtype.name() : null,
+                targetClarityLevel,
+                targetStatus.name(),
+                targetOccurredAt,
+                targetRawNarrative,
+                targetFreeAssociations,
+                expectedVersion
+        );
+
+        if (updatedRows == 0) {
+            throw new EntryVersionConflictException();
+        }
+
+        if (uniqueSymbolIds != null) {
+            entryRepository.deleteEntrySymbolsByEntryIdAndUserId(id, userId);
+            for (UUID symbolId : uniqueSymbolIds) {
+                entryRepository.insertEntrySymbol(id, symbolId);
+            }
+        }
+        if (uniqueEmotionIds != null) {
+            entryRepository.deleteEntryEmotionsByEntryIdAndUserId(id, userId);
+            for (UUID emotionId : uniqueEmotionIds) {
+                entryRepository.insertEntryEmotion(id, emotionId);
+            }
+        }
+        if (uniqueTagIds != null) {
+            entryRepository.deleteEntryTagsByEntryIdAndUserId(id, userId);
+            for (UUID tagId : uniqueTagIds) {
+                entryRepository.insertEntryTag(id, tagId);
+            }
+        }
+
+        Entry updatedEntry = entryRepository.findByIdAndUserId(id, userId)
+                .orElseThrow(EntryNotFoundException::new);
+
+        return buildSingleResponse(userId, updatedEntry);
+    }
+
+    @Transactional
     public EntryResponse updateFreeAssociations(UUID userId, UUID id, UpdateFreeAssociationsRequest request) {
         Entry existingEntry = entryRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(EntryNotFoundException::new);
 
         String normalizedFreeAssociations = normalizeOptionalText(request.freeAssociations());
-        existingEntry.updateFreeAssociations(normalizedFreeAssociations);
+        Long expectedVersion = request.version() != null
+                ? request.version()
+                : existingEntry.getVersion();
 
         int updatedRows = entryRepository.updateFreeAssociationsByIdAndUserId(
                 id,
                 userId,
-                existingEntry.getFreeAssociations()
+                normalizedFreeAssociations,
+                expectedVersion
         );
 
         if (updatedRows == 0) {
-            throw new EntryNotFoundException();
+            throw new EntryVersionConflictException();
         }
 
         Entry updatedEntry = entryRepository.findByIdAndUserId(id, userId)

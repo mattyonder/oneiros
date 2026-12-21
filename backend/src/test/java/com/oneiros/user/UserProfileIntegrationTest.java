@@ -53,6 +53,7 @@ class UserProfileIntegrationTest {
                 .andExpect(jsonPath("$.name").value("Mateus Perfil"))
                 .andExpect(jsonPath("$.email").value("perfil.t04@oneiros.dev"))
                 .andExpect(jsonPath("$.preferredLanguage").value("pt-BR"))
+                .andExpect(jsonPath("$.preferredTheme").value("NOCTURNE"))
                 .andExpect(jsonPath("$.createdAt").isNotEmpty())
                 .andExpect(jsonPath("$.updatedAt").isNotEmpty());
 
@@ -62,18 +63,21 @@ class UserProfileIntegrationTest {
                         .content("""
                                 {
                                   "name": "Mateus Atualizado",
-                                  "preferredLanguage": "en-US"
+                                  "preferredLanguage": "en-US",
+                                  "preferredTheme": "LIMINAR"
                                 }
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Mateus Atualizado"))
-                .andExpect(jsonPath("$.preferredLanguage").value("en-US"));
+                .andExpect(jsonPath("$.preferredLanguage").value("en-US"))
+                .andExpect(jsonPath("$.preferredTheme").value("LIMINAR"));
 
         mockMvc.perform(get("/api/users/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Mateus Atualizado"))
-                .andExpect(jsonPath("$.preferredLanguage").value("en-US"));
+                .andExpect(jsonPath("$.preferredLanguage").value("en-US"))
+                .andExpect(jsonPath("$.preferredTheme").value("LIMINAR"));
 
         mockMvc.perform(patch("/api/users/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)

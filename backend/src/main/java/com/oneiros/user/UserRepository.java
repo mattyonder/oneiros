@@ -25,6 +25,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
                     SET name = :name,
                         password_hash = :passwordHash,
                         preferred_language = :preferredLanguage,
+                        preferred_theme = CAST(:preferredTheme AS theme_preference),
                         updated_at = now()
                     WHERE id = :id
                     """,
@@ -34,6 +35,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             @Param("id") UUID id,
             @Param("name") String name,
             @Param("passwordHash") String passwordHash,
-            @Param("preferredLanguage") String preferredLanguage
+            @Param("preferredLanguage") String preferredLanguage,
+            @Param("preferredTheme") String preferredTheme
     );
 }

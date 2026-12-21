@@ -8,6 +8,7 @@ public record UserProfileResponse(
         String name,
         String email,
         String preferredLanguage,
+        ThemePreference preferredTheme,
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt
 ) {
@@ -18,6 +19,7 @@ public record UserProfileResponse(
                 user.getName(),
                 user.getEmail(),
                 user.getPreferredLanguage(),
+                user.getPreferredTheme(),
                 user.getCreatedAt(),
                 user.getUpdatedAt()
         );

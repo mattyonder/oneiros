@@ -55,6 +55,14 @@ public class EntryController extends AuthenticatedController {
         return ResponseEntity.ok(entryService.update(currentUserId(), id, request));
     }
 
+    @PatchMapping("/{id}")
+    public ResponseEntity<EntryResponse> patch(
+            @PathVariable UUID id,
+            @Valid @RequestBody PatchEntryRequest request
+    ) {
+        return ResponseEntity.ok(entryService.patch(currentUserId(), id, request));
+    }
+
     @PatchMapping("/{id}/free-associations")
     public ResponseEntity<EntryResponse> updateFreeAssociations(
             @PathVariable UUID id,

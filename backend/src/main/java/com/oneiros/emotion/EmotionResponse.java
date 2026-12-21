@@ -7,6 +7,8 @@ public record EmotionResponse(
         UUID id,
         String name,
         String colorHex,
+        EmotionQuadrant quadrant,
+        String glyph,
         OffsetDateTime createdAt
 ) {
 
@@ -15,6 +17,8 @@ public record EmotionResponse(
                 emotion.getId(),
                 emotion.getName(),
                 emotion.getColorHex(),
+                emotion.getQuadrant(),
+                emotion.getGlyph(),
                 emotion.getCreatedAt()
         );
     }

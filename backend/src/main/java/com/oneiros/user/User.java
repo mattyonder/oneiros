@@ -2,6 +2,8 @@ package com.oneiros.user;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -17,6 +19,8 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "users")
@@ -44,6 +48,12 @@ public class User {
     @Column(name = "preferred_language", nullable = false, length = 10)
     private String preferredLanguage = "pt-BR";
 
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(name = "preferred_theme", nullable = false, columnDefinition = "theme_preference")
+    private ThemePreference preferredTheme = ThemePreference.NOCTURNE;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
@@ -55,6 +65,9 @@ public class User {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         if (this.preferredLanguage == null || this.preferredLanguage.isBlank()) {
             this.preferredLanguage = "pt-BR";
+        }
+        if (this.preferredTheme == null) {
+            this.preferredTheme = ThemePreference.NOCTURNE;
         }
         this.createdAt = now;
         this.updatedAt = now;
@@ -75,5 +88,9 @@ public class User {
 
     public void changeLanguage(String language) {
         this.preferredLanguage = language;
+    }
+
+    public void changeTheme(ThemePreference theme) {
+        this.preferredTheme = theme;
     }
 }

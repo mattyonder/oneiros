@@ -306,6 +306,109 @@ class EntryIntegrationTest {
                 .andExpect(jsonPath("$.totalElements").value(0));
     }
 
+    @Test
+    void deveSuportarRascunhoSemTituloFiltroPorStatusPublicacaoEConflitoDeVersao() throws Exception {
+        String token = registerAndExtractToken("Liminar User", "liminar.t20@oneiros.dev", "SenhaForte1");
+
+        MvcResult draftResult = mockMvc.perform(post("/api/entries")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "title": null,
+                                  "entryType": "DREAM",
+                                  "entryStatus": "DRAFT",
+                                  "occurredAt": "2026-12-21",
+                                  "rawNarrative": "Lanterna âmbar acesa na escadaria de pedra."
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.title").isEmpty())
+                .andExpect(jsonPath("$.entryStatus").value("DRAFT"))
+                .andExpect(jsonPath("$.version").value(0))
+                .andReturn();
+
+        String draftId = objectMapper.readTree(draftResult.getResponse().getContentAsString())
+                .get("id")
+                .asString();
+
+        mockMvc.perform(get("/api/entries")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .param("status", "DRAFT")
+                        .param("query", "escadaria"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(draftId))
+                .andExpect(jsonPath("$.content[0].entryStatus").value("DRAFT"));
+
+        mockMvc.perform(get("/api/entries")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .param("status", "PUBLISHED"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+
+        mockMvc.perform(patch("/api/entries/" + draftId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "title": "Escadaria de pedra",
+                                  "entryStatus": "PUBLISHED",
+                                  "version": 0
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Escadaria de pedra"))
+                .andExpect(jsonPath("$.entryStatus").value("PUBLISHED"))
+                .andExpect(jsonPath("$.version").value(1));
+
+        mockMvc.perform(put("/api/entries/" + draftId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "pt-BR")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "title": "Tentativa desatualizada",
+                                  "entryType": "DREAM",
+                                  "entryStatus": "PUBLISHED",
+                                  "occurredAt": "2026-12-21",
+                                  "rawNarrative": "Lanterna âmbar acesa na escadaria de pedra.",
+                                  "version": 0
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.message")
+                        .value("A entrada foi alterada por outra sessão. Recarregue os dados e tente novamente."));
+
+        mockMvc.perform(patch("/api/entries/" + draftId + "/free-associations")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "en-US")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "freeAssociations": "Stale note",
+                                  "version": 0
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message")
+                        .value("This entry was modified by another session. Reload the latest data and try again."));
+
+        mockMvc.perform(patch("/api/entries/" + draftId + "/free-associations")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "freeAssociations": "Nota atualizada com versão correta.",
+                                  "version": 1
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(2))
+                .andExpect(jsonPath("$.freeAssociations").value("Nota atualizada com versão correta."));
+    }
+
     private String createAndExtractId(String token, String path, String body) throws Exception {
         MvcResult result = mockMvc.perform(post(path)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)

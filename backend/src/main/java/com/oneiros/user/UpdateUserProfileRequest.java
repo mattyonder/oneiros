@@ -11,6 +11,8 @@ public record UpdateUserProfileRequest(
         @Pattern(regexp = "^(pt-BR|en-US)$", message = "{validation.preferredLanguage.invalid}")
         String preferredLanguage,
 
+        ThemePreference preferredTheme,
+
         String currentPassword,
 
         @Size(min = 8, max = 100, message = "{validation.password.size}")
@@ -20,4 +22,13 @@ public record UpdateUserProfileRequest(
         )
         String newPassword
 ) {
+
+    public UpdateUserProfileRequest(
+            String name,
+            String preferredLanguage,
+            String currentPassword,
+            String newPassword
+    ) {
+        this(name, preferredLanguage, null, currentPassword, newPassword);
+    }
 }

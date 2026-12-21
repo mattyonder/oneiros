@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import com.oneiros.common.dto.PageResponse;
 import com.oneiros.common.exception.EmotionNotFoundException;
 import com.oneiros.common.exception.EntryNotFoundException;
+import com.oneiros.common.exception.EntryVersionConflictException;
 import com.oneiros.common.exception.FieldValidationException;
 import com.oneiros.common.exception.SymbolNotFoundException;
 import com.oneiros.common.exception.TagNotFoundException;
@@ -579,9 +580,11 @@ class EntryServiceTest {
                 "REFLECTION",
                 null,
                 null,
+                "PUBLISHED",
                 occurredAt,
                 "Relato revisado",
-                "Associação livre posterior"
+                "Associação livre posterior",
+                0L
         )).thenReturn(1);
 
         EntryResponse response = entryService.update(userId, entryId, request);
@@ -622,7 +625,7 @@ class EntryServiceTest {
                 .isInstanceOf(EntryNotFoundException.class);
 
         verify(entryRepository, never()).updateByIdAndUserId(
-                any(), any(), any(), any(), any(), any(), any(), any(), any()
+                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()
         );
     }
 
@@ -662,7 +665,8 @@ class EntryServiceTest {
         when(entryRepository.updateFreeAssociationsByIdAndUserId(
                 entryId,
                 userId,
-                "Notas adicionadas posteriormente."
+                "Notas adicionadas posteriormente.",
+                0L
         )).thenReturn(1);
         when(symbolRepository.findAllByEntryIdAndUserId(entryId, userId)).thenReturn(List.of());
         when(emotionRepository.findAllByEntryIdAndUserId(entryId, userId)).thenReturn(List.of());
@@ -679,7 +683,8 @@ class EntryServiceTest {
         verify(entryRepository).updateFreeAssociationsByIdAndUserId(
                 entryId,
                 userId,
-                "Notas adicionadas posteriormente."
+                "Notas adicionadas posteriormente.",
+                0L
         );
     }
 
@@ -704,6 +709,227 @@ class EntryServiceTest {
         entryService.delete(userId, entryId);
 
         verify(entryRepository).deleteByIdAndUserId(entryId, userId);
+    }
+
+    @Test
+    void deveCriarRascunhoSemTituloNormalizandoParaNulo() {
+        UUID userId = UUID.randomUUID();
+        UUID entryId = UUID.randomUUID();
+        LocalDate occurredAt = LocalDate.of(2026, 12, 21);
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+
+        EntryRequest request = new EntryRequest(
+                "   ",
+                EntryType.DREAM,
+                DreamSubtype.FRAGMENT,
+                null,
+                occurredAt,
+                "Fragmento rápido ao acordar.",
+                null,
+                null,
+                null,
+                null,
+                EntryStatus.DRAFT,
+                null
+        );
+
+        when(entryRepository.saveAndFlush(any(Entry.class))).thenAnswer(invocation -> {
+            Entry entity = invocation.getArgument(0);
+            return Entry.builder()
+                    .id(entryId)
+                    .userId(entity.getUserId())
+                    .title(entity.getTitle())
+                    .entryType(entity.getEntryType())
+                    .dreamSubtype(entity.getDreamSubtype())
+                    .clarityLevel(entity.getClarityLevel())
+                    .entryStatus(entity.getEntryStatus())
+                    .version(entity.getVersion())
+                    .occurredAt(entity.getOccurredAt())
+                    .rawNarrative(entity.getRawNarrative())
+                    .freeAssociations(entity.getFreeAssociations())
+                    .createdAt(now)
+                    .updatedAt(now)
+                    .build();
+        });
+
+        EntryResponse response = entryService.create(userId, request);
+
+        ArgumentCaptor<Entry> captor = ArgumentCaptor.forClass(Entry.class);
+        verify(entryRepository).saveAndFlush(captor.capture());
+
+        assertThat(captor.getValue().getTitle()).isNull();
+        assertThat(captor.getValue().getEntryStatus()).isEqualTo(EntryStatus.DRAFT);
+        assertThat(captor.getValue().getVersion()).isEqualTo(0L);
+        assertThat(response.title()).isNull();
+        assertThat(response.entryStatus()).isEqualTo(EntryStatus.DRAFT);
+        assertThat(response.version()).isEqualTo(0L);
+    }
+
+    @Test
+    void devePublicarRascunhoViaPatchEMetodoDeDominio() {
+        UUID userId = UUID.randomUUID();
+        UUID entryId = UUID.randomUUID();
+        LocalDate occurredAt = LocalDate.of(2026, 12, 21);
+
+        Entry draft = Entry.builder()
+                .id(entryId)
+                .userId(userId)
+                .title(null)
+                .entryType(EntryType.DREAM)
+                .entryStatus(EntryStatus.DRAFT)
+                .version(0L)
+                .occurredAt(occurredAt)
+                .rawNarrative("Relato liminar.")
+                .build();
+
+        Entry published = Entry.builder()
+                .id(entryId)
+                .userId(userId)
+                .title("Farol ao amanhecer")
+                .entryType(EntryType.DREAM)
+                .entryStatus(EntryStatus.PUBLISHED)
+                .version(1L)
+                .occurredAt(occurredAt)
+                .rawNarrative("Relato liminar.")
+                .build();
+
+        PatchEntryRequest request = new PatchEntryRequest(
+                "  Farol ao amanhecer  ",
+                null,
+                null,
+                null,
+                EntryStatus.PUBLISHED,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                0L
+        );
+
+        when(entryRepository.findByIdAndUserId(entryId, userId))
+                .thenReturn(Optional.of(draft))
+                .thenReturn(Optional.of(published));
+        when(entryRepository.updateByIdAndUserId(
+                entryId,
+                userId,
+                "Farol ao amanhecer",
+                "DREAM",
+                null,
+                null,
+                "PUBLISHED",
+                occurredAt,
+                "Relato liminar.",
+                null,
+                0L
+        )).thenReturn(1);
+        when(symbolRepository.findAllByEntryIdAndUserId(entryId, userId)).thenReturn(List.of());
+        when(emotionRepository.findAllByEntryIdAndUserId(entryId, userId)).thenReturn(List.of());
+        when(tagRepository.findAllByEntryIdAndUserId(entryId, userId)).thenReturn(List.of());
+
+        EntryResponse response = entryService.patch(userId, entryId, request);
+
+        assertThat(response.entryStatus()).isEqualTo(EntryStatus.PUBLISHED);
+        assertThat(response.title()).isEqualTo("Farol ao amanhecer");
+        assertThat(response.version()).isEqualTo(1L);
+
+        draft.publish();
+        assertThat(draft.getEntryStatus()).isEqualTo(EntryStatus.PUBLISHED);
+    }
+
+    @Test
+    void deveFiltrarEntradasPorStatusNaBusca() {
+        UUID userId = UUID.randomUUID();
+        EntryFilter filter = new EntryFilter(null, null, null, null, null, null, null, null, null, EntryStatus.DRAFT);
+        Pageable requestPageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "occurredAt"));
+        Pageable expectedPageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "occurred_at", "created_at"));
+
+        when(entryRepository.searchByUserId(userId, filter, expectedPageable)).thenReturn(Page.empty(expectedPageable));
+
+        PageResponse<EntryResponse> result = entryService.search(userId, filter, requestPageable);
+
+        assertThat(result.content()).isEmpty();
+        verify(entryRepository).searchByUserId(userId, filter, expectedPageable);
+    }
+
+    @Test
+    void deveLancarConflitoDeVersaoQuandoAtualizacaoOtimistaFalhar() {
+        UUID userId = UUID.randomUUID();
+        UUID entryId = UUID.randomUUID();
+        LocalDate occurredAt = LocalDate.of(2026, 12, 21);
+
+        Entry existing = Entry.builder()
+                .id(entryId)
+                .userId(userId)
+                .title("Entrada atual")
+                .entryType(EntryType.DREAM)
+                .entryStatus(EntryStatus.PUBLISHED)
+                .version(2L)
+                .occurredAt(occurredAt)
+                .rawNarrative("Relato")
+                .build();
+
+        EntryRequest staleUpdate = new EntryRequest(
+                "Entrada atualizada",
+                EntryType.DREAM,
+                null,
+                null,
+                occurredAt,
+                "Relato atualizado",
+                null,
+                List.of(),
+                List.of(),
+                List.of(),
+                EntryStatus.PUBLISHED,
+                1L
+        );
+
+        when(entryRepository.findByIdAndUserId(entryId, userId)).thenReturn(Optional.of(existing));
+        when(entryRepository.updateByIdAndUserId(
+                entryId,
+                userId,
+                "Entrada atualizada",
+                "DREAM",
+                null,
+                null,
+                "PUBLISHED",
+                occurredAt,
+                "Relato atualizado",
+                null,
+                1L
+        )).thenReturn(0);
+
+        assertThatThrownBy(() -> entryService.update(userId, entryId, staleUpdate))
+                .isInstanceOf(EntryVersionConflictException.class)
+                .hasMessage("entry.error.versionConflict");
+
+        verify(entryRepository, never()).deleteEntrySymbolsByEntryIdAndUserId(any(), any());
+    }
+
+    @Test
+    void deveLancarConflitoDeVersaoNaAtualizacaoDeAssociacoesLivres() {
+        UUID userId = UUID.randomUUID();
+        UUID entryId = UUID.randomUUID();
+
+        Entry existing = Entry.builder()
+                .id(entryId)
+                .userId(userId)
+                .entryType(EntryType.DREAM)
+                .entryStatus(EntryStatus.PUBLISHED)
+                .version(3L)
+                .occurredAt(LocalDate.of(2026, 12, 21))
+                .rawNarrative("Relato")
+                .build();
+
+        when(entryRepository.findByIdAndUserId(entryId, userId)).thenReturn(Optional.of(existing));
+        when(entryRepository.updateFreeAssociationsByIdAndUserId(entryId, userId, "Nota", 1L)).thenReturn(0);
+
+        assertThatThrownBy(() -> entryService.updateFreeAssociations(
+                userId,
+                entryId,
+                new UpdateFreeAssociationsRequest("Nota", 1L)
+        )).isInstanceOf(EntryVersionConflictException.class);
     }
 
     private EntryLinkProjection link(UUID entryId, UUID targetId) {

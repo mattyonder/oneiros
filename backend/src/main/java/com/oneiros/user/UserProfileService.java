@@ -36,6 +36,10 @@ public class UserProfileService {
             user.changeLanguage(request.preferredLanguage());
         }
 
+        if (request.preferredTheme() != null) {
+            user.changeTheme(request.preferredTheme());
+        }
+
         boolean hasCurrentPassword = request.currentPassword() != null && !request.currentPassword().isBlank();
         boolean hasNewPassword = request.newPassword() != null && !request.newPassword().isBlank();
 
@@ -54,11 +58,16 @@ public class UserProfileService {
             user.changePassword(passwordEncoder.encode(request.newPassword()));
         }
 
+        ThemePreference effectiveTheme = user.getPreferredTheme() != null
+                ? user.getPreferredTheme()
+                : ThemePreference.NOCTURNE;
+
         int updatedRows = userRepository.updateProfileById(
                 userId,
                 user.getName(),
                 user.getPasswordHash(),
-                user.getPreferredLanguage()
+                user.getPreferredLanguage(),
+                effectiveTheme.name()
         );
 
         if (updatedRows == 0) {
