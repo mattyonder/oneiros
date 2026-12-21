@@ -8,7 +8,12 @@
     "entries": "Entradas",
     "taxonomy": "Taxonomia",
     "analytics": "Cartografia",
-    "profile": "Perfil"
+    "profile": "Perfil",
+    "liminar": "Liminar",
+    "quickCapture": "Captura Liminar",
+    "mainNavigation": "Navegação principal",
+    "bottomNavigation": "Navegação inferior",
+    "accountMenu": "Conta e preferências"
   },
   "language": {
     "label": "Idioma",
@@ -398,5 +403,35 @@
       "description": "Vincule símbolos, emoções ou tags em algumas entradas para que as conexões recorrentes apareçam naturalmente neste mapa.",
       "action": "Explorar entradas"
     }
+  },
+  "liminar": {
+    "badge": "Modo Liminar · Luz quente",
+    "title": "Capturar ao acordar",
+    "subtitle": "Fale ou escreva livremente antes que os detalhes se dissolvam. Nenhum campo extra é obrigatório agora.",
+    "exitToTimeline": "Voltar ao diário",
+    "narrativeLabel": "Relato livre",
+    "narrativePlaceholder": "Solte fragmentos, imagens ou sensações exatamente como vieram...",
+    "entryTypeLabel": "Tipo opcional",
+    "saveDraft": "Salvar rascunho",
+    "publish": "Publicar agora",
+    "saving": "Guardando...",
+    "narrativeRequired": "Escreva ou dite ao menos um fragmento antes de salvar.",
+    "localDraftRestored": "Rascunho local recuperado automaticamente.",
+    "localDraftSaved": "Salvo temporariamente neste aparelho.",
+    "clearLocalDraft": "Limpar texto",
+    "draftSavedTitle": "Rascunho guardado com calma",
+    "publishedTitle": "Relato registrado com calma",
+    "postCaptureDescription": "Seu texto já está seguro. Você pode voltar a descansar agora ou abrir o Modo Reflexivo mais tarde para acrescentar título, símbolos ou emoções.",
+    "backToRest": "Voltar a descansar / Nova captura",
+    "continueReflective": "Continuar no Modo Reflexivo",
+    "recallSectionTitle": "Sem lembrança hoje?",
+    "recallButton": "Não lembrei hoje",
+    "recallHint": "Registrar dias sem lembrança mantém o hábito vivo, sem culpa nem cobrança.",
+    "recallRecorded": "Dia sem lembrança registrado com tranquilidade.",
+    "recallAlreadyRecorded": "Hoje já está registrado como dia sem lembrança.",
+    "recallUndo": "Desfazer",
+    "recallUndone": "Registro de hoje desfeito.",
+    "recallError": "Não foi possível registrar este dia agora. Tente novamente em instantes.",
+    "recallUndoError": "Não foi possível desfazer o registro agora."
   }
 }

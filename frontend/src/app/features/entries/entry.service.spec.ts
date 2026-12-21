@@ -55,4 +55,34 @@ describe("EntryService", () => {
     expect(deleteReq.request.method).toBe("DELETE");
     deleteReq.flush(null);
   });
+
+  it("deve permitir captura rápida sem título como DRAFT e filtro por status", () => {
+    service
+      .create$({
+        title: null,
+        entryType: "DREAM",
+        entryStatus: "DRAFT",
+        occurredAt: "2026-12-21",
+        rawNarrative: "Fragmento liminar ao despertar.",
+      })
+      .subscribe();
+
+    const postReq = httpMock.expectOne("http://localhost:8080/api/entries");
+    expect(postReq.request.method).toBe("POST");
+    expect(postReq.request.body).toEqual({
+      title: null,
+      entryType: "DREAM",
+      entryStatus: "DRAFT",
+      occurredAt: "2026-12-21",
+      rawNarrative: "Fragmento liminar ao despertar.",
+    });
+    postReq.flush({ id: "entry-draft-1", title: null, entryStatus: "DRAFT", version: 0 });
+
+    service.findEntries$({ status: "DRAFT" }, new PageRequest(0, 10, "occurredAt,desc")).subscribe();
+    const listReq = httpMock.expectOne(
+      "http://localhost:8080/api/entries?page=0&size=10&sort=occurredAt,desc&status=DRAFT"
+    );
+    expect(listReq.request.method).toBe("GET");
+    listReq.flush({ content: [], page: 0, size: 10, totalElements: 0, totalPages: 0, first: true, last: true });
+  });
 });

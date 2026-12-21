@@ -8,7 +8,12 @@
     "entries": "Entries",
     "taxonomy": "Taxonomy",
     "analytics": "Cartography",
-    "profile": "Profile"
+    "profile": "Profile",
+    "liminar": "Liminar",
+    "quickCapture": "Liminar Capture",
+    "mainNavigation": "Main navigation",
+    "bottomNavigation": "Bottom navigation",
+    "accountMenu": "Account and preferences"
   },
   "language": {
     "label": "Language",
@@ -398,5 +403,35 @@
       "description": "Link symbols, emotions, or tags across a few entries so recurring connections appear naturally on this map.",
       "action": "Explore entries"
     }
+  },
+  "liminar": {
+    "badge": "Liminar Mode · Warm light",
+    "title": "Capture on waking",
+    "subtitle": "Speak or write freely before the details fade. No extra fields are required right now.",
+    "exitToTimeline": "Back to journal",
+    "narrativeLabel": "Free narrative",
+    "narrativePlaceholder": "Drop fragments, images, or impressions just as they surfaced...",
+    "entryTypeLabel": "Optional type",
+    "saveDraft": "Save draft",
+    "publish": "Publish now",
+    "saving": "Saving...",
+    "narrativeRequired": "Write or dictate at least a short fragment before saving.",
+    "localDraftRestored": "Local draft restored automatically.",
+    "localDraftSaved": "Temporarily kept on this device.",
+    "clearLocalDraft": "Clear text",
+    "draftSavedTitle": "Draft kept safely",
+    "publishedTitle": "Entry recorded safely",
+    "postCaptureDescription": "Your narrative is safely stored. You can return to rest now or open Reflective Mode later to add a title, symbols, or emotions.",
+    "backToRest": "Back to rest / New capture",
+    "continueReflective": "Continue in Reflective Mode",
+    "recallSectionTitle": "No dream recalled today?",
+    "recallButton": "I didn't remember today",
+    "recallHint": "Logging no-recall days keeps the habit steady, without guilt or pressure.",
+    "recallRecorded": "No-recall day logged gently.",
+    "recallAlreadyRecorded": "Today is already logged as a no-recall day.",
+    "recallUndo": "Undo",
+    "recallUndone": "Today's log was undone.",
+    "recallError": "Could not log today right now. Please try again shortly.",
+    "recallUndoError": "Could not undo today's log right now."
   }
 }

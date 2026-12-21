@@ -1,9 +1,10 @@
-import { DreamSubtype, EntryType } from "./entry-dto";
+import { DreamSubtype, EntryStatus, EntryType } from "./entry-dto";
 
 export interface IEntryFilter {
   query?: string;
   entryType?: EntryType;
   dreamSubtype?: DreamSubtype;
+  status?: EntryStatus;
   symbolId?: string;
   categoryId?: string;
   emotionId?: string;

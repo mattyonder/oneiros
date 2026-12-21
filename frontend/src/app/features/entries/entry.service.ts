@@ -6,7 +6,7 @@ import { IPage, PageRequest } from "../../shared/models/page-dto";
 import { toParams } from "../../shared/utils/params.util";
 import { IEntryDto } from "./models/entry-dto";
 import { IEntryFilter } from "./models/entry-filter";
-import { IEntryForm } from "./models/entry-form";
+import { IEntryForm, IQuickEntryForm } from "./models/entry-form";
 
 @Injectable({
   providedIn: "root",
@@ -26,7 +26,7 @@ export class EntryService {
     return this.#http.get<IEntryDto>(`${this.baseUrl}/${id}`);
   }
 
-  create$(payload: IEntryForm): Observable<IEntryDto> {
+  create$(payload: IEntryForm | IQuickEntryForm): Observable<IEntryDto> {
     return this.#http.post<IEntryDto>(this.baseUrl, payload);
   }
 

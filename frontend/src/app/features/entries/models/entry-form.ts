@@ -1,4 +1,4 @@
-import { DreamSubtype, EntryType } from "./entry-dto";
+import { DreamSubtype, EntryStatus, EntryType } from "./entry-dto";
 
 export interface IEntryForm {
   title: string;
@@ -11,4 +11,14 @@ export interface IEntryForm {
   symbolIds: string[];
   emotionIds: string[];
   tagIds: string[];
+  entryStatus?: EntryStatus;
+  version?: number | null;
+}
+
+export interface IQuickEntryForm {
+  title?: string | null;
+  entryType: EntryType;
+  entryStatus: EntryStatus;
+  occurredAt: string;
+  rawNarrative: string;
 }

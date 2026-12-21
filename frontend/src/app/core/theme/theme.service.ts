@@ -28,9 +28,14 @@ export class ThemeService {
 
   #clockDate = signal<Date>(new Date());
 
+  #temporaryOverride = signal<ResolvedTheme | null>(null);
+  temporaryOverride = this.#temporaryOverride.asReadonly();
+
   isAuto = computed<boolean>(() => this.#preference() === "AUTO");
 
-  resolvedTheme = computed<ResolvedTheme>(() => resolveThemePreference(this.#preference(), this.#clockDate()));
+  resolvedTheme = computed<ResolvedTheme>(
+    () => this.#temporaryOverride() ?? resolveThemePreference(this.#preference(), this.#clockDate())
+  );
 
   #syncing = signal<boolean>(false);
   syncing = this.#syncing.asReadonly();
@@ -89,6 +94,18 @@ export class ThemeService {
 
   refreshCircadianClock(now: Date = new Date()): void {
     this.#clockDate.set(now);
+    this.#applyToDocument(this.resolvedTheme());
+  }
+
+  setTemporaryTheme(theme: ResolvedTheme | null): void {
+    this.#temporaryOverride.set(theme);
+    this.#applyToDocument(this.resolvedTheme());
+  }
+
+  clearTemporaryTheme(): void {
+    if (this.#temporaryOverride() === null) return;
+
+    this.#temporaryOverride.set(null);
     this.#applyToDocument(this.resolvedTheme());
   }
 

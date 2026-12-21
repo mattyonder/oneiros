@@ -21,6 +21,20 @@ class AppTranslocoLoader implements TranslocoLoader {
         entries: "Entradas",
         taxonomy: "Taxonomia",
         analytics: "Cartografia",
+        profile: "Perfil",
+        liminar: "Liminar",
+        quickCapture: "Captura Liminar",
+        mainNavigation: "Navegação principal",
+        bottomNavigation: "Navegação inferior",
+        accountMenu: "Conta e preferências",
+      },
+      theme: {
+        label: "Tema",
+        ariaLabel: "Selecionar tema visual",
+        NOCTURNE: "Nocturne",
+        LIMINAR: "Liminar",
+        PERGAMINHO: "Pergaminho",
+        AUTO: "Automático",
       },
       auth: {
         login: "Entrar",
@@ -31,6 +45,7 @@ class AppTranslocoLoader implements TranslocoLoader {
         close: "Fechar",
       },
       language: {
+        label: "Idioma",
         ariaLabel: "Selecionar idioma da interface",
         ptBR: "Português",
         enUS: "Inglês",
@@ -46,6 +61,20 @@ class AppTranslocoLoader implements TranslocoLoader {
         entries: "Entries",
         taxonomy: "Taxonomy",
         analytics: "Cartography",
+        profile: "Profile",
+        liminar: "Liminar",
+        quickCapture: "Liminar Capture",
+        mainNavigation: "Main navigation",
+        bottomNavigation: "Bottom navigation",
+        accountMenu: "Account and preferences",
+      },
+      theme: {
+        label: "Theme",
+        ariaLabel: "Select visual theme",
+        NOCTURNE: "Nocturne",
+        LIMINAR: "Liminar",
+        PERGAMINHO: "Parchment",
+        AUTO: "Automatic",
       },
       auth: {
         login: "Sign in",
@@ -56,6 +85,7 @@ class AppTranslocoLoader implements TranslocoLoader {
         close: "Close",
       },
       language: {
+        label: "Language",
         ariaLabel: "Select interface language",
         ptBR: "Portuguese",
         enUS: "English",
@@ -113,6 +143,7 @@ describe("AppComponent", () => {
     expect(compiled.textContent).toContain("Oneiros");
     expect(compiled.textContent).toContain("Entrar");
     expect(compiled.textContent).toContain("Criar conta");
+    expect(compiled.querySelector('[data-testid="mobile-bottom-nav"]')).toBeNull();
 
     const englishButton = compiled.querySelectorAll("oneiros-language-selector button")[1] as HTMLButtonElement;
     englishButton.click();
@@ -122,7 +153,7 @@ describe("AppComponent", () => {
     expect(compiled.textContent).toContain("Create account");
   });
 
-  it("deve exibir menu de navegação e botão de saída quando autenticado", async () => {
+  it("deve exibir navegação adaptável com destaque para o Modo Liminar e painel de perfil quando autenticado", async () => {
     localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, "session-token");
     localStorage.setItem(
       AUTH_USER_STORAGE_KEY,
@@ -134,8 +165,40 @@ describe("AppComponent", () => {
     await fixture.whenStable();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector("nav")?.textContent).toContain("Entradas");
+    const desktopNav = compiled.querySelector('[data-testid="desktop-main-nav"]') as HTMLElement;
+    const desktopLiminar = compiled.querySelector('[data-testid="desktop-liminar-cta"]') as HTMLAnchorElement;
+    const mobileBottomNav = compiled.querySelector('[data-testid="mobile-bottom-nav"]') as HTMLElement;
+    const mobileLiminar = compiled.querySelector('[data-testid="mobile-liminar-cta"]') as HTMLAnchorElement;
+
+    expect(desktopNav.getAttribute("aria-label")).toBe("Navegação principal");
+    expect(desktopNav.textContent).toContain("Entradas");
+    expect(desktopNav.textContent).toContain("Taxonomia");
+    expect(desktopNav.textContent).toContain("Cartografia");
+    expect(desktopLiminar.getAttribute("href")).toBe("/liminar");
+
+    expect(mobileBottomNav.getAttribute("aria-label")).toBe("Navegação inferior");
+    expect(mobileBottomNav.textContent).toContain("Entradas");
+    expect(mobileBottomNav.textContent).toContain("Taxonomia");
+    expect(mobileBottomNav.textContent).toContain("Liminar");
+    expect(mobileBottomNav.textContent).toContain("Cartografia");
+    expect(mobileBottomNav.textContent).toContain("Perfil");
+    expect(mobileLiminar.getAttribute("href")).toBe("/liminar");
+    expect(mobileLiminar.className).toContain("min-h-11");
+
     expect(compiled.textContent).toContain("Mateus");
     expect(compiled.textContent).toContain("Sair");
+
+    const profileTrigger = compiled.querySelector('[data-testid="mobile-profile-trigger"]') as HTMLButtonElement;
+    expect(profileTrigger.getAttribute("aria-expanded")).toBe("false");
+    profileTrigger.click();
+    await fixture.whenStable();
+
+    const accountSheet = compiled.querySelector('[data-testid="account-sheet"]') as HTMLElement;
+    expect(accountSheet).not.toBeNull();
+    expect(accountSheet.getAttribute("role")).toBe("dialog");
+    expect(accountSheet.textContent).toContain("mateus@oneiros.dev");
+    expect(accountSheet.textContent).toContain("Nocturne");
+    expect(accountSheet.textContent).toContain("Automático");
+    expect(profileTrigger.getAttribute("aria-expanded")).toBe("true");
   });
 });

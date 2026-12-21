@@ -209,4 +209,27 @@ describe("ThemeService", () => {
     expect(doc.documentElement.getAttribute("data-theme")).toBe("pergaminho");
     httpMock.expectNone("http://localhost:8080/api/users/me");
   });
+
+  it("deve aplicar tema temporário sem sobrescrever preferência salva e restaurar ao limpar", () => {
+    localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, "jwt-token-temp");
+    service.hydrateFromProfile("PERGAMINHO");
+
+    service.setTemporaryTheme("liminar");
+
+    expect(service.temporaryOverride()).toBe("liminar");
+    expect(service.preference()).toBe("PERGAMINHO");
+    expect(service.resolvedTheme()).toBe("liminar");
+    expect(doc.documentElement.getAttribute("data-theme")).toBe("liminar");
+    expect(metaThemeColor.getAttribute("content")).toBe(THEME_META_COLORS.liminar);
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("PERGAMINHO");
+
+    service.clearTemporaryTheme();
+
+    expect(service.temporaryOverride()).toBeNull();
+    expect(service.preference()).toBe("PERGAMINHO");
+    expect(service.resolvedTheme()).toBe("pergaminho");
+    expect(doc.documentElement.getAttribute("data-theme")).toBe("pergaminho");
+    expect(metaThemeColor.getAttribute("content")).toBe(THEME_META_COLORS.pergaminho);
+    httpMock.expectNone("http://localhost:8080/api/users/me");
+  });
 });

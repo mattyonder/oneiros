@@ -405,6 +405,24 @@ html[data-theme-ready="true"] .oneiros-theme-transition {
   background-color: transparent;
 }
 
+.oneiros-glass-bar {
+  background-color: var(--bg-surface);
+}
+
+@supports (backdrop-filter: blur(12px)) and (background-color: color-mix(in oklch, black 80%, transparent)) {
+  .oneiros-glass-bar {
+    background-color: color-mix(in oklch, var(--bg-surface) 84%, transparent);
+    backdrop-filter: blur(14px);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .oneiros-glass-bar {
+    background-color: var(--bg-surface);
+    backdrop-filter: none;
+  }
+}
+
 @keyframes oneiros-voice-pulse {
   0%,
   100% {
