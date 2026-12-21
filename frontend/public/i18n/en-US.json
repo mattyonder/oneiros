@@ -304,5 +304,99 @@
       "rangePlaceholder": "Select date range",
       "invalidRange": "Start date cannot be after end date."
     }
+  },
+  "domain": {
+    "emotions": {
+      "quadrants": {
+        "HIGH_ENERGY_POSITIVE": {
+          "title": "High energy · Positive",
+          "description": "Wonder, euphoria, fascination, and vivid curiosity."
+        },
+        "HIGH_ENERGY_NEGATIVE": {
+          "title": "High energy · Negative",
+          "description": "Fear, anguish, tension, and heightened unease."
+        },
+        "LOW_ENERGY_NEGATIVE": {
+          "title": "Low energy · Negative",
+          "description": "Melancholy, grief, nostalgia, and quiet mist."
+        },
+        "LOW_ENERGY_POSITIVE": {
+          "title": "Low energy · Positive",
+          "description": "Serenity, peace, warmth, and deep calm."
+        }
+      },
+      "glyphs": {
+        "star": "Star",
+        "sun": "Sun",
+        "triangle": "Triangle",
+        "diamond": "Diamond",
+        "droplet": "Droplet",
+        "wave": "Wave",
+        "circle": "Circle",
+        "leaf": "Leaf"
+      },
+      "picker": {
+        "title": "Emotional cartography",
+        "subtitle": "Start with the energy and valence region to reveal your emotions.",
+        "selectedCount": "{{count}} selected",
+        "uncategorized": "No quadrant",
+        "emptyQuadrant": "You haven't added emotions in this region yet.",
+        "quickCreate": "New emotion in this region",
+        "importPresets": "Use calibrated presets"
+      },
+      "colorGlyph": {
+        "quadrantLabel": "Emotional quadrant (optional)",
+        "noQuadrant": "Free (no quadrant)",
+        "colorLabel": "Calibrated or custom color",
+        "customHexLabel": "Hexadecimal code",
+        "invalidHex": "Enter a valid color in #RRGGBB format.",
+        "glyphLabel": "Accessible geometric glyph",
+        "noGlyph": "No glyph",
+        "previewLabel": "Badge preview",
+        "previewFallback": "Emotion name"
+      }
+    },
+    "voice": {
+      "start": "Start voice dictation",
+      "stop": "Stop voice dictation",
+      "listening": "Listening in real time... speak calmly.",
+      "idleHint": "Tap the microphone to transcribe without saving audio.",
+      "unsupported": "Voice dictation is not available in this browser. You can type freely below.",
+      "permissionDenied": "Microphone permission was denied. Allow access in browser settings or keep typing.",
+      "error": "Could not transcribe right now. Try again or continue typing calmly."
+    },
+    "promoter": {
+      "title": "Promote word to symbol",
+      "selectedTerm": "Selected term",
+      "expandSelection": "Include next word",
+      "shrinkSelection": "Shrink selection",
+      "matchingSymbols": "Symbols in your repertoire",
+      "noMatches": "No existing symbol matches this term.",
+      "linkSymbol": "Link \"{{name}}\"",
+      "alreadyLinked": "Already linked",
+      "createNew": "Create new symbol \"{{term}}\""
+    }
+  },
+  "emptyStates": {
+    "timeline": {
+      "title": "Your journal awaits its first entry",
+      "description": "Capture fragments or full dreams as you wake, at your own pace. Each entry preserves your raw narrative intact for later reflection.",
+      "action": "Record first entry"
+    },
+    "search": {
+      "title": "No passages matched this search",
+      "description": "Try broader words or clear a few active filters to see your full timeline again.",
+      "action": "Clear filters"
+    },
+    "taxonomy": {
+      "title": "Your personal repertoire begins blank",
+      "description": "Symbols, categories, emotions, and tags emerge solely from your own experience. Add your first marker whenever something stands out.",
+      "action": "Create first item"
+    },
+    "constellation": {
+      "title": "Your constellation is still taking shape",
+      "description": "Link symbols, emotions, or tags across a few entries so recurring connections appear naturally on this map.",
+      "action": "Explore entries"
+    }
   }
 }

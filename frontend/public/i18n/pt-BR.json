@@ -304,5 +304,99 @@
       "rangePlaceholder": "Selecionar período",
       "invalidRange": "A data inicial não pode ser posterior à data final."
     }
+  },
+  "domain": {
+    "emotions": {
+      "quadrants": {
+        "HIGH_ENERGY_POSITIVE": {
+          "title": "Alta energia · Positiva",
+          "description": "Assombro, euforia, encantamento e curiosidade viva."
+        },
+        "HIGH_ENERGY_NEGATIVE": {
+          "title": "Alta energia · Negativa",
+          "description": "Medo, angústia, tensão e estranheza desperta."
+        },
+        "LOW_ENERGY_NEGATIVE": {
+          "title": "Baixa energia · Negativa",
+          "description": "Melancolia, luto, nostalgia e bruma silenciosa."
+        },
+        "LOW_ENERGY_POSITIVE": {
+          "title": "Baixa energia · Positiva",
+          "description": "Serenidade, paz, acolhimento e calma profunda."
+        }
+      },
+      "glyphs": {
+        "star": "Estrela",
+        "sun": "Sol",
+        "triangle": "Triângulo",
+        "diamond": "Losango",
+        "droplet": "Gota",
+        "wave": "Onda",
+        "circle": "Círculo",
+        "leaf": "Folha"
+      },
+      "picker": {
+        "title": "Cartografia emocional",
+        "subtitle": "Escolha primeiro a região de energia e valência para revelar suas emoções.",
+        "selectedCount": "{{count}} selecionada(s)",
+        "uncategorized": "Sem quadrante",
+        "emptyQuadrant": "Você ainda não cadastrou emoções nesta região.",
+        "quickCreate": "Nova emoção nesta região",
+        "importPresets": "Usar presets calibrados"
+      },
+      "colorGlyph": {
+        "quadrantLabel": "Quadrante emocional (opcional)",
+        "noQuadrant": "Livre (sem quadrante)",
+        "colorLabel": "Cor calibrada ou personalizada",
+        "customHexLabel": "Código hexadecimal",
+        "invalidHex": "Informe uma cor válida no formato #RRGGBB.",
+        "glyphLabel": "Glifo geométrico acessível",
+        "noGlyph": "Sem glifo",
+        "previewLabel": "Prévia do marcador",
+        "previewFallback": "Nome da emoção"
+      }
+    },
+    "voice": {
+      "start": "Iniciar ditado por voz",
+      "stop": "Parar ditado por voz",
+      "listening": "Ouvindo em tempo real... fale com calma.",
+      "idleHint": "Toque no microfone para transcrever sem gravar áudio.",
+      "unsupported": "O ditado por voz não está disponível neste navegador. Você pode escrever livremente abaixo.",
+      "permissionDenied": "A permissão do microfone foi negada. Libere o acesso nas configurações do navegador ou continue digitando.",
+      "error": "Não foi possível transcrever agora. Tente novamente ou siga digitando com tranquilidade."
+    },
+    "promoter": {
+      "title": "Promover termo em símbolo",
+      "selectedTerm": "Termo selecionado",
+      "expandSelection": "Incluir próxima palavra",
+      "shrinkSelection": "Reduzir seleção",
+      "matchingSymbols": "Símbolos do seu repertório",
+      "noMatches": "Nenhum símbolo existente corresponde a este termo.",
+      "linkSymbol": "Vincular \"{{name}}\"",
+      "alreadyLinked": "Já vinculado",
+      "createNew": "Criar novo símbolo \"{{term}}\""
+    }
+  },
+  "emptyStates": {
+    "timeline": {
+      "title": "Seu caderno aguarda o primeiro relato",
+      "description": "Registre fragmentos ou sonhos completos assim que acordar, no seu ritmo. Cada anotação preserva o relato bruto intacto para futuras reflexões.",
+      "action": "Registrar primeira entrada"
+    },
+    "search": {
+      "title": "Nenhuma passagem encontrada para esta busca",
+      "description": "Experimente termos mais amplos ou remova alguns filtros ativos para voltar a enxergar toda a sua linha do tempo.",
+      "action": "Limpar filtros"
+    },
+    "taxonomy": {
+      "title": "Seu repertório pessoal começa em branco",
+      "description": "Símbolos, categorias, emoções e tags nascem apenas da sua própria experiência. Crie o primeiro marcador quando algo chamar sua atenção.",
+      "action": "Criar primeiro item"
+    },
+    "constellation": {
+      "title": "A constelação ainda está se formando",
+      "description": "Vincule símbolos, emoções ou tags em algumas entradas para que as conexões recorrentes apareçam naturalmente neste mapa.",
+      "action": "Explorar entradas"
+    }
   }
 }

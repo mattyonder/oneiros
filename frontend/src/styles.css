@@ -405,6 +405,31 @@ html[data-theme-ready="true"] .oneiros-theme-transition {
   background-color: transparent;
 }
 
+@keyframes oneiros-voice-pulse {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.oneiros-voice-bar {
+  transform-origin: center;
+  animation: oneiros-voice-pulse 1.1s var(--ease-calm) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oneiros-voice-bar {
+    animation: none;
+    transform: scaleY(0.7);
+    opacity: 0.85;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root,
   [data-theme="nocturne"],
